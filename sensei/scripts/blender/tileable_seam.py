@@ -1,6 +1,6 @@
 """Seams of tileable textures: a check for the band a tiling step can leave, and a local way to make a swatch repeat.
 
-Why: Marso `image_material` with `make_tileable` can return albedo maps with a blurred grey-blue strip, 70 to
+Why: some sources provide albedo maps with a blurred grey-blue strip, 70 to
 170 px wide, along the tile's edges (seen on oak, plaster, flagstones). On a wall it shows as a pale band every
 repeat. A render shows it before the numbers do, so the check runs on every tileable.
 

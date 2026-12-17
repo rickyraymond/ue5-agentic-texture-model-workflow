@@ -1,14 +1,12 @@
-"""Displacement for Marso tileable materials (pipeline/settings.md `tile_displacement`).
+"""Displacement for tileable materials (pipeline/settings.md `tile_displacement`).
 Runs inside Blender (MCP or background).
 
-Rule: the agent DECIDES per Marso tileable whether it needs displacement, and records it.
+Rule: the agent DECIDES per tileable whether it needs displacement, and records it.
 Displace when the relief changes the outline or casts its own shadow at the viewing distance, about 5 mm or more:
 rubble and fieldstone, flagstones with deep joints, cobbles, brick with recessed mortar, rough bark, thatch, gravel,
 roof tiles. Don't: stucco, plaster, painted walls, smooth concrete, fine-grained wood and plank floors, fabric,
 leather, metal, tile with flush grout (the normal map carries their detail). Only a "yes" requests the height map
-(image_material `displacement: true`, depth from the physical relief; Marso charges displacement as an extra).
-The height is used in Unreal (Nanite tessellation: M_Marso_Base_Displaced when the relief fits Marso's fixed
-+/-1 cm around 0.5, else rs_parents.M_RS_OpaqueDisp). In Blender it stays off unless the
+from a licensed source. Unreal uses Nanite tessellation with M_RS_OpaqueDisp. In Blender it stays off unless the
 environment asks for it: true displacement makes Cycles subdivide the surface, which is what slows Blender down.
 "Off" means the Displacement node and its height texture stay in the material (so the exporter still finds the map,
 scale and midlevel) but are not connected to the Material Output, and the material's method is Bump. Normal maps
@@ -26,7 +24,7 @@ environment "specified" it there.
                                disp_reason); also mirror it in the manifest's surface-material table
   request_params(scale=0.02, needed=True)   the image_material arguments to merge in when needed:
                                {"displacement": True, "displacement_scale": s}; None when not needed or setting `off`
-  undecided()                  Marso tileables (image + Mapping node, `__marso__` in the name) with no decision: the
+  undecided()                  tileables (image + Mapping node, `__tile__` in the name) with no decision: the
                                material-class check warns on them
   mount_clearance(objects=None)  thin pieces (decals, soot and sign planes, banners: thinnest side < 1 cm) and objects
                                tagged `mount` that sit closer to a displaced surface than its largest outward offset
@@ -140,8 +138,8 @@ def depth_mismatch(materials=None, tol=1e-4):
     return out
 
 
-def _is_marso_tile(m):
-    if not (m and m.use_nodes and m.node_tree) or "__marso__" not in m.name:
+def _is_seia_tile(m):
+    if not (m and m.use_nodes and m.node_tree) or "__tile__" not in m.name:
         return False
     types = {n.type for n in m.node_tree.nodes}
     return "TEX_IMAGE" in types and "MAPPING" in types
@@ -150,7 +148,7 @@ def _is_marso_tile(m):
 def undecided(scene=None):
     scene = scene or bpy.context.scene
     used = {s.material for o in scene.objects if not o.hide_render for s in getattr(o, "material_slots", []) if s.material}
-    return sorted(m.name for m in used if _is_marso_tile(m) and "disp_needed" not in m)
+    return sorted(m.name for m in used if _is_seia_tile(m) and "disp_needed" not in m)
 
 
 def _max_out(m):
@@ -210,7 +208,7 @@ def _output(nt):
 
 
 def _disp_node(mat):
-    """The Displacement node fed by an image (Marso names it `..displacement_node`)."""
+    """The Displacement node fed by an image (sometimes named `..displacement_node`)."""
     if not (mat and mat.use_nodes and mat.node_tree):
         return None
     for n in mat.node_tree.nodes:

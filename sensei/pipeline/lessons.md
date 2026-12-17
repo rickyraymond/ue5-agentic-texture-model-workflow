@@ -4,120 +4,9 @@ Lessons from real runs of this workflow, grouped by topic. They are observations
 
 To add a lesson, put it under its topic, in a `###` group whose heading names the lesson's subject (for example "### Tripo retopology targets"), not a run or a date. If a group on the same subject exists, add to it.
 
-## Contents
-
-- [3D generators: which model for which shape](#3d-generators-which-model-for-which-shape): read before choosing a 3D generator or its polygon count
-- [Reference images for generation, and segmentation](#reference-images-for-generation-and-segmentation): read before making prop reference images or cutting objects out of a reference
-- [Generated-asset intake and repair](#generated-asset-intake-and-repair): read before importing, scaling or repairing a generated mesh, or dressing a generated plant in an existing material
-- [Routing and modelling](#routing-and-modelling): read when choosing a route or modelling an asset (shape gate, flat artwork, projected cards, kit parts, distant buildings, trees, timber, checking a critic's finding)
-- [Marso Retexture](#marso-retexture): read before preparing a Marso Retexture
-- [Tileable materials and swatches](#tileable-materials-and-swatches): read before making a swatch or a tileable material
-- [Materials: colour matching and material classes](#materials-colour-matching-and-material-classes): read when matching material colours, or working with glass and the other material classes
-- [Reference camera, comparisons and reviews](#reference-camera-comparisons-and-reviews): read when fitting `cam_reference`, reading a comparison or running a review
-- [Dressing, placement and proxies](#dressing-placement-and-proxies): read before the proxy blockout, dressing or a placement check
-- [Lighting, grade and backdrops](#lighting-grade-and-backdrops): read before lighting, grading or building a backdrop
-- [Geometry checks: normals, coplanar faces, wood grain](#geometry-checks-normals-coplanar-faces-wood-grain): read before any geometry gate or when writing a mesh helper
-- [Adopting an existing scene and expanding beyond the reference](#adopting-an-existing-scene-and-expanding-beyond-the-reference): read when adopting a Blender scene or building outside the reference view
-- [Unreal: tooling, import, sync and check frames](#unreal-tooling-import-sync-and-check-frames): read before an Unreal export, import or partial sync
-- [Unreal: materials, bakes and displacement](#unreal-materials-bakes-and-displacement): read when taking materials, bakes or displacement to Unreal
-- [Unreal: lighting and colour](#unreal-lighting-and-colour): read when rebuilding the lighting in Unreal and matching it to Blender
-- [Marso add-on and batching](#marso-add-on-and-batching): read before submitting Marso jobs or batches through the add-on
-- [Rendering, files, cost and time](#rendering-files-cost-and-time): read before long renders, and for file sizes, credits and timings
-- [Lessons adopted or declined from other projects](#lessons-adopted-or-declined-from-other-projects): what was taken, declined or only noted from other people's projects
-
-## 3D generators: which model for which shape
-
-### Five generators on one chest photo
-
-The same photo of a wooden chest, default settings.
-
-| Generator | Faces | Good | Problems |
-| --- | --- | --- | --- |
-| Hunyuan 3D 3.1 Pro | 500K | Closest wood and latch to the photo | 863 disconnected fragments, soft edges, lid fused shut |
-| Meshy 6 | 27.5K | Good texture and latch, light mesh | Slightly wavy edges |
-| Meshy 7 | 20.8K | — | Darker, greyer planks; copied the latch onto the back |
-| Meshy 7.1 | 20.1K | Strong frame detail | Darker planks; deeper than wide |
-| Tripo H3.1 (standard, 40K) | 33.3K | — | No latch, flat texture, about 50 cm wide (lost the cube shape) |
-
-- **None came back at real-world scale** (they weren't minted), and **every lid was fused to the body**. Anything that opens or has to fit precisely should be modelled.
-- This is one object, one photo and one run each. Treat it as a starting point for choosing a generator, not a ranking.
-
-### Meshy for small consumer props, Tripo for hard-surface heroes
-
-- **AnyScene's data** ([github.com/apekshik/anyscene](https://github.com/apekshik/anyscene), with a laundromat case study; about 150 props, the same image to both): Meshy 7.1 won about 70 %, mostly small consumer items and labels; Tripo H3.1 won hard-surface heroes (about 2M triangles, which needed decimating). Consistent with the chest test above, where Meshy 6 gave the cleanest light mesh. Not adopted as a rule; consider generating two candidates per hero prop and picking one.
-- On a desk interior, Meshy 6 (30K, about 6.5 min including PBR) gave clean single-island meshes for an apple, a mug, a moss pot, a chair and a basket, and Meshy 7.1 gave a good architect lamp with joints and cord. No 3D regeneration was needed: the repairs are under [Generator failure modes](#generator-failure-modes-and-repair-over-regeneration).
-
-### Soft, upholstered shapes: Hunyuan over Meshy 6
-
-- Meshy 6 at 30K gave a lumpy, creased upholstered chair shell (median 6° between neighbouring faces, 10 % over 30°) with faceted shading painted into the albedo; normals-only smoothing can't fix that.
-- Hunyuan 3D 3.1 Pro at 250K from the same image: one clean island, a smooth shell and clean seams, about 22 min including PBR through the add-on. Its albedo came out darker and cooler (fabric mean 0.59 against Meshy's 0.78), so plan a masked tint against the appearance brief.
-- Pick the Hunyuan polygon count at generation (40K–1.5M in the catalogue); that's not a reduction. 250K was enough for a hero chair.
-
-### Foliage and flowers
-
-- **Hunyuan cannot do airy foliage:** a maidenhair fern came back as a solid green mound (Marso add-on 1.13.2, batch route). Model fine-leaved plants as scripted fronds with fan leaflets (about 50K faces looked right at 5 m).
-- **Meshy 7.1 beat Hunyuan on a flower bouquet** from the same approved image: spiky heads and leaves against pompons.
-
-### Tripo H3.1 against Hunyuan 3D 3.1 Pro on props
-
-- **Tripo H3.1 at its lowest option (40K) holds small tableware well**: clean silhouettes, readable handles and a convincing generator texture at `detailed`. A whole batch of 11 took about 15 minutes, reference images included.
-- **Tripo H3.1 (100K, `detailed`) beat Hunyuan 3D 3.1 Pro (250K) on a hooped barrel** from the same image: separate, readable staves and hoops with clean edges and a sharp texture at 92K triangles, against smudged stave tints and soft hoops at 250K. Keep the losing candidate in `90_Archive`.
-- **Hunyuan 3D 3.1 Pro gave a terracotta urn a good shape and a weak texture**: a pale band across the lower body, a dark smear on one side and a glazed roughness.
-- **A wicker basket heaped with apples came back clean from Tripo H3.1 as one composite object.**
-- A barrel is still one spun profile: the generated barrel was later replaced by a modelled one ([Simple shapes: model them](#simple-shapes-model-them-dont-generate-them)).
-
-### The Tripo direct API
-
-*The workflow no longer uses the direct Tripo API: Tripo generation and retopology now run through the Marso add-on (Tripo H3.1 → Marso Retopology → Marso PBR). The lessons in this topic about the direct route, and the scripts they name under `sensei/scripts/tripo/` (removed), are kept as evidence; the findings about Tripo's meshes, UVs and targets still apply.*
-
-- **Direct API, not MCP:** there's no Tripo MCP in the registry. A 300-line standard-library client against `openapi.tripo3d.ai/v3` (`sensei/scripts/tripo/tripo_client.py`) covers generation, retopology, UV, texture and batches.
-- **Key platform trap:** keys from `developers.tripo3d.ai` (international, USD) only work on `openapi.tripo3d.ai`. The `.com` docs and API are the China platform and answer `401 Invalid API key`.
-
-### Tripo Smart Retopology: cost and quality by target
-
-- **A small sack (target 5K):** H3.1 generated **1,425,366 triangles**; Smart Retopology with Smart UV brought it to **4,545** (-99.7 %), with one UV map. Time: 111 s to generate, 39 s to retopologise, **152 s** in all. Cost: **30 + 35 = 65 credits ($0.65)**. Raw against final at review distance: a mean difference of 1.4 / 1.3 / 0.8 levels (front / three-quarter / back), with silhouette, folds and weave all kept. The close-up shows what's lost: the thin twine strands of the knot become flat, faceted ribbons, the knot gets dark bake blotches, and the weave is a little softer (normal and ORM maps re-baked at 1K, albedo at 2K). Fine for a small prop at street distance, weak for a hero close-up.
-- **A parallel batch (barrel and urn at 20K, apple basket at 5K):** all three ran at once, finishing in **250 s wall time** against about 630 s back to back, 65 credits each. Barrel 1.47M → 20,460 triangles, urn 1.41M → 16,904, basket 1.42M → 5,359. `face_limit` is a target and can overshoot by up to 7 %. The barrel and urn hold up well at 20K. **The heaped apple basket at 5K turns lumpy** (apples deformed, coarser weave): a composite pile needs the medium target whatever its size.
-- **Retopology costs the same at any face count** (35 credits on v3.0), so choosing a target is purely about quality against triangle count.
-- **The re-bake is where retopology loses quality, not the shape.** Judge a retopologised asset on a close-up of its finest detail, not only on the 480 px review sheet.
-
-### Take the source image from the manifest
-
-- **Build every jobs file from the manifest's source-image column, never from a folder listing.** A batch picked up a barrel's first, square candidate image instead of the chosen tall one. The barrel came back 0.92 m wide on a 0.70 m proxy, grey with blue-black hoops, repeating the first candidate's faults, and had to be narrowed to its proxy.
-- `tripo_client.py` checks this itself: `route` and `batch` refuse an image that isn't the one the manifest's "Ref image" cell names for the asset (the one marked "(chosen)" when there are several), and a batch checks every job before any spends credits. `--allow-other-image` / `allow_other_image` allows a deliberate test.
+See [generated intake](generated-intake.md) for the Seia provider contract. These are historical production observations.
 
 ## Reference images for generation, and segmentation
-
-### Cutting objects out of a reference (segmentation)
-
-Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segment/`.
-
-- **Marso Blender add-on 1.7.1 has no extraction, segmentation or image-edit command.** `generate_image` is text-only, and `capture_reference` only uploads the viewport, a camera render or a mesh.
-- **Marso Studio / the hosted Marso MCP does** (per its docs; not tested here):
-  - *Detect Objects*: splits a scene image into objects, 20 credits per run, with a draw-a-box option for misses.
-  - *Generate Reference Images*: a clean image per selected object, ready for 3D, 10 credits each.
-  - *Edit Image*: image-to-image with a prompt and optional @-referenced images, 10 credits.
-  It needs the hosted MCP connected (paid plan or trial, sign-in, Marso API key).
-- **SAM 3** (text-promptable, in transformers 5.x) is **gated** on Hugging Face: it needs an account that has accepted Meta's license, plus a token.
-- **Grounding DINO + SAM 2.1, local on an RTX 4090:**
-  - Masks are precise for well-separated objects (chair, laptop, keyboard, lamps, mugs, bottle, bags, boxes, cabinets).
-  - Full-frame detection missed small props; 2×2 overlapping tiles took the count from 23 to 32 objects.
-  - Precise labels chosen by the agent found the rest (toy dinosaur, robot figure, corkboard, book stacks).
-  - False positives when an asked-for label isn't present (it forces matches), so the agent must review every cut-out.
-  - Thin, occluded structure (shelves, blinds) segments poorly, but it's modelled anyway.
-  - About 6 s per image once the models are cached.
-- **Division of labour that works:** the agent lists objects and writes precise labels; the segmenter draws the pixels; the agent checks the cut-out sheet. Cut-outs are partial and small, so they should be a visual reference for an image-edit step that makes a clean, complete product shot, not a direct 3D input.
-
-### Product-photo backgrounds
-
-- **Generators bake the photo's lighting into the albedo.** Marso's text-only `generate_image` often ignored "plain light grey background" and returned black (a mug among others). The 3D step still worked and the shapes were right, so those images were accepted, but a dark backdrop darkens rims and adds dark bounce to the texture. The rule is now in [generated-intake.md](generated-intake.md): white or very light grey by default, mid grey for white or light objects, never black or coloured, and **check the background before 3D**; regenerate the image if it's wrong.
-- **Lead the prompt with the background.** "…on a plain white seamless studio background" in the middle of the prompt returned four black backgrounds; starting with "Background: pure white (#FFFFFF) seamless studio paper… NOT black, NOT dark, NOT grey" and repeating it as the last sentence returned four white ones.
-
-### Subject size and one object: Marso's reference check
-
-- **Marso refuses some reference images before anything runs** (`VALIDATION_FAILED`, nothing charged):
-  - a subject under about half the frame ("occupies only about 25% of the frame"): a hanging herb bunch on a big empty background, and small round props (apple, tankard, cup) with the usual "whole and centred" product-photo prompt;
-  - "several distinct objects": a crate of vegetables.
-- **Fixes:** for small props, adding "Close-up: the object fills about 70 percent of the frame" passed every time; put that line in prompts for small props from the start. Asking for "one compact mass that fills the frame" fixed the crate. The herb bunch failed twice and was modelled instead (a route switch at the regeneration limit).
 
 ### Proportions in prop images
 
@@ -125,22 +14,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **The image model takes proportions from the crop, not from the numbers.** A barrel whose lower half is hidden behind a table in the crop came back as wide as it is tall, although the prompt said "0.7 m wide and 0.9 m tall". Asking again for a "TALL, slender" barrel, "height about 1.3 times its widest width", overshot to 0.57. When the crop hides part of the object, expect the visible part's proportions, and correct the mesh afterwards ([scale one axis](#wrong-proportions-scale-one-axis-dont-regenerate)) instead of spending a regeneration.
 
 ## Generated-asset intake and repair
-
-### Orientation, scale and position on import
-
-- **Always rescale from the brief.** Hunyuan's raw chest was about 69 cm tall and needed scaling by about 0.55. Marso add-on imports arrived Y-up (rotation X 90°) at about 1.4–1.9 m: bake the rotation, then scale from the brief.
-- **Tripo puts the front along +X.** Use the intake's `rot_z_deg=-90`, and turn the raw the same way, as an object transform by its world matrix, before `raw_vs_final` (glTF imports use quaternion rotation, so changing `rotation_euler` does nothing).
-- **`generated_intake.intake()` leaves the working copy at the world origin.** In a scene where `cam_reference` stood at the origin, that put a 1.5 m cloak in front of the lens, and two lock-check renders were wrong before it was spotted. Park working copies outside the room straight after intake; let the placing script do it.
-- **Marso imports arrive with back-face culling off.** `generated_intake.py` now switches it on.
-
-### Per-face UVs, and the fold repair that keeps the generator's islands
-
-- **The failure:** generated props came out of a Marso PBR retry with 30 to 99 % of their faces in islands of 1 to 3 faces. Seen in Unreal's UV view it looks as if every polygon had its own UV map. The texture shows a seam at every polygon and can't be painted. Rule since then: per-face UVs are never acceptable (rules.md, UV islands).
-- **Cause:** the retry lowered Smart UV's angle limit (0.6 down to 0.08 rad) until no face overlapped, then marked every edge of each face still folded as a seam and unwrapped it alone. At low angles Smart UV already splits a dense, noisy generated mesh into scraps; the per-face step finished the job. Nothing measured the result, so it passed silently.
-- **What works:** Tripo's own Smart UV was clean (480 islands on a 19K-face mesh, 0.3 % of faces in tiny islands); only 243 faces folded. Keep its islands: seams from the island borders, re-unwrap only the islands holding a folded face (angle based, inside their borders), then split off only the region that still folds along its own boundary, average texel density, repack. Result: 586 islands, 1.1 % of faces in tiny ones, 0 overlaps. Smart UV at 66° for comparison: 17.6 % tiny and still overlapping.
-- **Packing:** with ~600 islands the margin decides the fill. A 0.004 margin used 40 % of the square, 0.002 used 55 % (Tripo's own pack: 69 %). Two packing passes beat one.
-- **Blender pitfalls:** a `uv_layers` reference dangles after edit mode (its `.name` read a null byte): keep layer names. Edit-mode operators refuse hidden objects: check and repair on a temporary visible object (a mesh copy to check, the shared mesh to repair). `uv.export_layout` needs the GPU and fails headless: dump the loops' UVs and draw them with Pillow.
-- **Swapping a fixed asset in Unreal:** keep the original and give the new version its own asset id, so it gets its own Unreal assets and zoo copy; then set the new mesh on the placed actors, after checking they haven't been moved by hand and that both meshes' bounds agree.
 
 ### Never weld, decimate or reduce a generated mesh
 
@@ -162,46 +35,9 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **A wrong aspect ratio on a round prop is a one-axis scale, not a regeneration.** A barrel came back 0.92 m wide for 0.90 m tall (its reference image was as wide as tall), then 0.58 m wide after a corrected reference image. Scaling the working copy (never the raw import) in X and Y, by 0.76 and then by 1.204, gave a natural barrel both times, rivets and staves included. The regeneration cost two jobs and overshot; it was only worth it for its colour. Scale first.
 - **Check proxy sizes against the generated asset before trusting either.** `replace_proxies` flagged the barrel at 1.31 times its proxy's width; the proxy (measured from pixel rays) was right and the reference image was wrong.
 
-### Maps on intake: external files, roles and asset ids
-
-- **`texture: "2k"` still returned 4K maps, packed into the .blend.** Intake must unpack and save them externally (originals to `textures/_source/`, tier copies to `textures/<asset>/`): `sensei/scripts/blender/generated_intake.py`.
-- **Map roles come from the shader graph** (`map_role`), not from image names: on a re-intake the names end in `_source`, and all five maps once collapsed into one file.
-- **Save only the images that reach a shader.** Edit Texture on a generated mesh leaves the generator's own image nodes in the material, unlinked. `externalize_material` once saved every image node by role, so the old albedo landed on `<asset>_albedo.png` after the new one, and the new image was then reloaded from that file: a sack went back to cream with no error. The helper now saves only images that reach a shader (or a Displacement node), removes dead image nodes, and refuses two different images for one role. If it happens again: delete the asset's `textures/<id>/` and `_source/<id>/` folders and fetch the maps again with `library_material` (no credits).
-- Marso wires its ior map into Specular IOR Level; the role is `ior` for both sockets, so file names agree with the generator's own maps.
-- **One asset id, one set of maps.** `generated_intake` keeps the first source file it wrote for `<id>_<role>.png` and never overwrites it. A pilot had already written a sack's Tripo maps (Tripo's UVs); a second intake under the same id (Marso maps, new UVs) quietly reused three of them, and the sack rendered as shuffled triangles. The intake now compares an existing source file with the image it is about to save and raises when they differ. Use a new id until a rerun is meant; when it is, remove the stale files first.
-
-### Overlapping UVs: when Marso Edit Texture or PBR refuses a generated mesh
-
-- **Marso Edit Texture refuses a generated mesh whose atlas has overlapping faces** (`prepare failed: … faces … overlap in one material's UV map`); `auto_uv: true` does not help on a single mesh, and `prepare_assembly` refuses single meshes. Seen on a Hunyuan 250K urn; a Hunyuan 100K sack passed. For such a mesh the repair is a grade or a masked fix on the generator's own maps (the urn: hue pulled towards rust, a saturation floor, a roughness floor of 0.72; originals stay in `textures/_source/`).
-- **Marso PBR refuses most Tripo Smart UV maps:** 3 of 4 assets came back "faces … overlap in one material's UV map", because the retopologised meshes have folded UV triangles. **What worked** (`sensei/scripts/tripo/marso_pbr_retry.py`):
-  1. Smart UV with the angle limit lowered step by step until Blender's `select_overlap` finds nothing.
-  2. Faces still folded (interpenetrating geometry; 3 on the basket) are seamed into their own islands, then everything is repacked.
-  3. Tripo's colour is baked onto the new map at 4K (Cycles CPU, diffuse colour), and only then `pbr_generate` runs.
-
-  The urn passed as delivered. The 4 assets took about 3 minutes for the first call plus one retry each, and the `_TRIPO` originals stayed untouched.
-- **A re-laid UV map ties the look to the mesh.** Once the retopologised mesh has a new UV layout for Marso PBR, Tripo's own material no longer fits the working copy; keep the Tripo-UV mesh as the hidden source object so the original look stays one swap away.
-
 ### Importing in a headless scratch Blender
 
-- **Import and check in a headless scratch Blender** (`sensei/scripts/tripo/pilot_import.py`) while another session owns the environment's `.blend`. It worked end to end without touching the live scene. For what to look at in the review, see [Tripo Smart Retopology](#tripo-smart-retopology-cost-and-quality-by-target).
-
-### A generated plant in a scanned plant's material
-
-- **A generated mesh can wear a scanned plant's atlas: map it leaf by leaf, not by projection.** The goal was an AI-generated cast-iron plant in a Fab (Quixel Megascans) plant's material: a 2K atlas, opacity-masked leaf images, Megascans wind. What worked: measure each atlas leaf from the opacity mask (midline and half-width from its stalk end to its tip); split the Tripo mesh into leaves; give every vertex its place along its leaf (geodesic distance from the leaf's foot) and across it (offset from the midrib over the local half-width); map that onto an atlas leaf, the stalk onto the stalk and the blade onto the blade, with the outline at 0.9 of the atlas leaf's width so the alpha test never cuts the mesh's own edge. The veins follow every leaf, and the stalks get the atlas's stalk. Choosing the atlas leaf by Tripo's own colour per leaf kept its yellowed and pale leaves where Tripo had them.
-- **Splitting a generated plant into leaves:** Tripo fused 22 leaves into 17 pieces, joined at the foot. A tip is a maximum of the geodesic distance from the piece's foot over 6 rings, more than 0.35 of the piece's length out, and at least 5 cm from a longer tip; ground-level stalk ends are feet, not tips. Each tip's shortest path to its own nearest foot stands in for the midrib; every face goes to the path it is nearest. That gave clean leaves on the first try (checked in a render with a colour per leaf).
-- **An image edit barely changes a shape: measure the shape, then set it.** Two Marso edits asking for leaves "25 percent narrower" and then "two thirds of their width" came back almost as wide, and Tripo's leaves had the Fab leaves' proportions (width 0.22 of the blade). The narrowing was done in Blender: each blade's width times 0.8 about its midrib, faded in at the stalk. That is a shape repair, not a polygon reduction.
-- **A distinctive atlas image used on many leaves reads as a pattern.** The one leaf with a pale centre band, picked for four dark leaves, showed as four stripes; it is now for pale leaves only. Spread the choices over the plain images and keep the marked ones for one leaf each.
-- **To wear an existing Unreal material, don't build an instance of it.** Map the Blender material straight to the existing asset in the Unreal asset builder: no textures imported, no instance, the asset put on the slot. The plant sways like the Fab plant beside it because its vertex colours follow the Megascans convention and its pivot is at its foot.
-- **Keep licensed scans out of Git.** Export the Fab maps and mesh only to build from, with a script that can write them again; keep them out with `.gitignore`, and remove the Fab reference mesh from the `.blend` before saving.
-
-### Generated leaf sheets, stems and blades for plants
-
-- **A generated sheet doesn't always come back in the grid you asked for.** A sheet of five cuttings in a row came back 5 by 1, not the usual layout; another came back with the cuttings bunched in the middle, so every grid cell outside the middle read "nothing found". Set each sheet's columns and rows, and lay the grid over the cuttings' own extent instead of the whole image.
-- **A plant's own textures can be generated too, by the same flat-lay route as near foliage.** Marso `generate_scene_image` of the cuttings on a plain ground (with a 2048 px appearance reference, or it returns a 1024 px cut-out), cut out locally, Marso `image_material` for normal and roughness; then each leaf of the generated mesh is laid onto one cutting inside its alpha, as with the scanned atlas above. Grade a cutting that comes back lime or cream with its own linear multiplier, not the whole sheet.
-- **Stems for heads that float: from the plant's foot to under each head, in a leaf's even tissue.** A hydrangea's heads sat on the mound with nothing under them. A curved tube from near the crown to just under each head fixed it, but mapped on the leaf's own stalk it read as yellow sticks; a strip of even mid-green leaf tissue (picked by low spread of colour) reads as stem. Bare stems alone read as a bouquet: two small leaf sprays on each stem's upper half make it a shrub again.
-- **Add new parts after the old random draws.** Drawing the stems inside the mound loop would have reshuffled every leaf; recording the heads and building the stems afterwards rebuilt the existing plant exactly.
-- **A modelled blade can take its outline from the generated blade it wears.** For a dry weed, each sheet blade's midline and half-width were measured; each modelled blade's width follows that profile scaled to a real width, with a shallow V crease and a twist, and its UVs land inside the blade's alpha. Lean and spread set the footprint: leaning up to 48 degrees made a tuft wider than the plant it was meant to halve.
-- **Mark a mesh that writes its own wind colours** (a custom property such as `wind_own`), so a later wind-weight pass skips it before counting and doesn't overwrite its per-blade colours.
+- Use a scratch Blender session to test [generated intake](generated-intake.md) before changing the live scene.
 
 ### UVs on cloth and on Nanite meshes
 
@@ -210,16 +46,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **Look at a tileable normal's mean and low frequencies.** A wool normal leaned 13 degrees and tilted differently per quadrant (it had been made tileable in quadrants): high-pass it (4 mm at a 0.5 m tile) and even out the weave's strength before using it on a large sunlit surface.
 
 ## Routing and modelling
-
-### Simple shapes: model them, don't generate them
-
-- **Route by how hard the shape is, not by category.** On one interior a cup, a pot and a lamp were routed by category ("moulded", "light fixture") and generated, and the agent didn't challenge the plan; only the chair (soft upholstery) really needed generating. What generation delivered: the cup came back empty (the coffee was modelled anyway), the pot's shell was rebuilt as a lathe after the reduction damaged it, and the lamp needed its shade re-posed. Only the textures (glaze, sage paint) and the moss ball were worth generating. The routing rule now judges shape difficulty: spun shapes and jointed objects → model, split mixed objects, fall back both ways.
-- **A faceted modelled prop needs more geometry and a Retexture, not a generator.** Tableware looked faceted because the dressing pass script-built 16-sided masters with flat colours and never ran `marso-blender-asset` or Retexture. A complaint about it was read as a request to generate them, and the masters went to Tripo; what was meant was more geometry, then a Retexture. For simple spun shapes (plates, cups, bowls) the fix is a higher poly path plus Retexture. This is now a rule ([rules.md](rules.md), Materials) and a gate check (`material_class_check` `flat_prop`). **When a user's complaint and their proposed fix point different ways, ask which they mean before regenerating.**
-- **A generated barrel was replaced by a modelled one.** Reviewed in Unreal, the Tripo route barrel's UVs were a mess: Smart UV triangle islands under a 1K re-bake, with a patina grade on top, and it was at its regeneration limit. A barrel is one spun profile, so the routing rule's default (model) was right all along: the modelled barrel has 18,672 triangles and passed the finish check on its first full round. **Generating a simple shape bought nothing that a modelled one with New Texture didn't give, and cost a repair loop (albedo grades, modelled rivets, metal masks) that never fixed the UVs.**
-
-### Hybrid bake (untested idea)
-
-- Bake the generated (Hunyuan) chest's colour, normal and roughness onto the hand-built chest (Cycles "Selected to Active") as a `v02` material. That would give the photo's look on a chest that opens, with no credits. See the `hybrid-bake` route in [WORKFLOW.md](../WORKFLOW.md).
 
 ### Matching proportions for the shape gate
 
@@ -230,12 +56,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 
 - **`finish_check` reports plain joinery and other simple props as partial: accept that, don't pad.** Stools, chairs and tables of 1.7k–4.8k triangles sit under the 8k medium range; pots, a plank bench and a stone trough came to 800 to 3,200 triangles against a floor of 6,000, however they were built. After two measured repairs that add real forms (turning bands and incised lines on the pots, through tenons with wedges on the bench, an overflow notch and a knocked corner on the trough), the budget entry moves to `partial`, which the texture skill accepts.
 - Don't add contrived parts or loops to reach the range: tenon plugs added narrow UV charts and nothing visible.
-
-### Names of parts and seeds
-
-- **Helper parts need unique object names across the whole file** (`geometry_uv`, `geometry_uv.loft` included, refuses an existing name): name parts `<asset_id>.<Part>` at creation, and give pieces that are merged later (straps, studs) unique temporary names. A rebuild makes a new root, so carry `marso_finish` over if the repair count should continue.
-- **Check part names after instancing a master.** An instancing helper that named an instance's parts by cutting the master root's name length off each part's name broke on parts named `<asset_id>.<Part>`, which are shorter than the root `<asset_id>_v01`: the instance's parts came out with garbled names. Name them `<instance>.<Part>` from the mesh name.
-- **Anything seeded from a datablock's name must drop Blender's numeric suffix.** `wood_grain_check.fix()` put each timber piece on its own stretch of the tile by a hash of the mesh's name; a mesh rebuilt while its earlier datablock still exists is `name.004`, so every rebuild moved every piece, and a door nobody had touched read 10 levels lighter on its sample box. Found by loading the earlier mesh from the last checkpoint beside the new one (same vertices, same maps, other UV extents). Strip `.NNN` before hashing, and when a measured box moves after a rebuild that should not have touched it, compare the mesh with the checkpoint's before grading anything.
 
 ### Small repeated hardware on one UV atlas
 
@@ -278,16 +98,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **Read a blockout mass against the reference before replacing it with a kit house.** Three masses of the far rows stood where the reference shows open valley; they went to the archive instead of becoming houses. A mass that only closes a view behind a built house stays as a placeholder until its house is built: taking it away opened a hole to the forest under a jetty.
 - **Fill a far street with whole assembled houses as collection instances, and check footprints in the script.** 23 houses went in as one Empty each from four assembled kit houses; a separating-axis check of every footprint (the assembled houses' too) refused eleven overlaps before anything was placed, which no scene check would have seen inside instances. Check a reading that a far street is "open" against the user's eye before removing masses: here the user asked for the houses back.
 - **A house among scattered trees needs a clearing towards the camera, not only under itself.** Trees on a slope are taller than a house; with the footprint alone cleared, four hill houses showed as one roof tip. A strip 32 m long towards the camera made them read. Place distant houses by casting the reference pixel of their foot onto the terrain, and seat them at the lowest corner's height so that nothing hangs downhill.
-
-### Trees for a distant hillside
-
-- **Route that worked:** one generated flat lay of six leaf sprigs on white → cut out locally → Marso `image_material` (`non_tiled`) for normal and roughness → a branch-card atlas composed locally (four cards of 1.1 m; each a twig with five side twigs and 40 to 50 sprigs at life size, the normal map turned with each sprig) → a tree as one mesh: bark tubes (quads, capped) and bent leaf cards of two quads, custom normals pointing out of the crown. 900 to 1,800 triangles a tree; 2,128 instances read as a wood from 150 m.
-- **Size the trees from the reference's canopy grain, not from what a tree is.** The first wood (905 trees 7 to 12 m high) had crowns 25 to 42 px wide where the reference's canopy is clumps of 6 to 12 px: an independent critic called it the largest difference. Measure a clump in the reference, turn it into metres at that depth (here 1 to 2 m), and build the trees so their clumps are that size.
-- **Crown shape:** clumps spread from the top down over more than the crown's radius, and the lowest limbs start at half the height; a ball of clumps on a bare trunk reads as a lollipop at any distance.
-- **A conifer of clumps:** a spiral of single clumps on long limbs reads as balls on sticks; tiers of three clumps close to the stem, growing down the cone, read as a spruce.
-- **A bare card fills a third of its cell** when it is one twig with sprigs at the end: side twigs brought the cover to 0.41 to 0.52, and crowns stopped reading as scattered confetti.
-- **Cutting the sprigs out:** a white-background threshold kept the cast shadows, a tighter one lost the highlights. What worked was a blue-deficit rule (a leaf has less blue than red and green; paper and its shadow do not), hole filling, and bleeding the nearest leaf colour into the transparent pixels. Run the PBR job on the final colour file: maps made from the first cut-out carry its shadows.
-- **Leaves went grey-blue** under the sky: bent custom normals put most cards at a grazing angle to the camera, and the Principled default specular (0.5) reflected the sky there. Specular IOR Level 0.06 brought the crown's mean from (81, 89, 78) to (65, 72, 38). Check a crown's mean colour against the atlas's before touching the albedo.
 
 ### Terrain, rock and clearings
 
@@ -373,65 +183,7 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 
 - **A replaced object can belong to a light's blocker collection** (one held 309 objects): carry its collections over to the replacement, or the lights treat it differently. Record the old object's collections on the new one, so the replacing script can run again after the old object moved to `90_Archive`.
 
-## Marso Retexture
-
-### Preparing a model for Retexture
-
-- **Build boards and parts as separate, unmerged meshes.** Merging vertices where a chest's separate boards touched made the bevels bend faces about 2 mm, which caused 879 overlapping UV triangle pairs. Rebuilding the parts as separate pieces fixed it.
-- **Bevels:** live bevel modifiers once caused overlaps in the upload mesh (add-on 1.7.1, 3-segment bevels, no authored seams), so bevels were applied before UV preparation. *Superseded by the `marso-blender-uv` skill: Bevel at 2 or 4 segments stays live, Mirror/Array/Solidify are applied, and its `report` decides.*
-- **Open moving parts (lids, doors, drawers) before Marso preparation** when interiors are textured: hidden-face detection only looks at the current pose, so with the lid closed the interior would have got no texture space. The chest used about 75° open. *Not applied while ⚙ `interiors: skip`: interiors aren't textured, so parts stay closed.*
-- **Keep a loose filling out of the target.** With the soil in a planter crate's Retexture target, paint 1 put soil on the recessed plank panels of two sides and paint 2 painted the soil top as a braced wooden panel. Paint 3 had only the 46 wooden parts and a prompt for "an empty open-topped box", and every region came out right. Soil, produce, liquids and other fillings get their own material (a tileable on `UV_real`).
-- **Atlas fill on a revolved shape or a ring wall:** cut the side into panels (six on a pot of 48 segments, four on a trough's wall at mid-corner) and add ring seams at the foot and inside the rim: fill went from 0.59 to 0.71 and from 0.34 to 0.65.
-
-### Faces no view can reach
-
-- **Faces no view can reach come back in a random paint.** A bench's legs carry faces that look along the bench under its top. Two New Texture paints left exactly those faces bright green and blue (the first also painted the whole top green); a stronger prompt ("bare unpainted wood, no colour anywhere") fixed the top and not the legs. The third attempt sent a copy of the working mesh with the two top planks lifted 0.45 m (same mesh, same `MarsoUV`): every face came back oak. The material applies by UV, so the submission pose can differ from the asset's. **Before submitting, ask of every face whether a camera outside the object can see it at a fair angle; if not, lift the covering part in the submitted copy.** A stall table with the same hidden faces came back clean, with the add-on's note "0 of 1 maps made; sheet_rejected": luck, not a pattern.
-- **Look from low angles.** A desk top's underside rendered black: Retexture left the face it couldn't see black in the atlas. Remapping its UVs onto the top face's oak area (affine fit) fixed it. Check every Retexture asset's hidden faces from below.
-- **Interiors:** on the chest, the outside matched the photo and the inside didn't. The job warned "Some views could not be edited", and the interior came back with ghost braces, a painted post, a smeared floor and damaged lid boards. Plan for a local interior patch: copy clean boards from good areas of the same atlas with mirroring and offsets. That costs no credits.
-
-### Prompts: colour, wear and construction
-
-- **Colour and wear words are taken literally.** "Dark red-brown oak … lighter at the edges … scuffed pale at the feet" returned a crimson stool with a cream band round the rim and white feet; "sun-bleached grey-brown" gave pale grey wood, and "warm honey-brown" orange varnished pine. Name the timber, its finish and its state the way a person would ("old oiled oak, a warm mid-brown with strong open grain"; "old weathered oak, a dark warm brown, dry, rough-sawn and unvarnished"), give a second region its own plain colour ("sun-bleached to a pale grey-tan"), and describe wear by what happened to it ("worn smooth", "scuffed and dirty near the floor"), not by a colour change.
-- **The painter may add construction that isn't modelled**, such as a cross brace painted on a plain two-board panel. It shows on the unlit paint; with the retexture limit reached, that face was turned away from the camera. Say in the prompt which faces are plain.
-
-### Judging a returned paint
-
-- **The unlit, region-by-region check decides, not the warning.** All three paints of a crate carried the warning `low_locked_coverage`, and two of them were still wrong in ways the warning doesn't describe.
-- **A pale albedo reads as white in the sun.** A bench's accepted paint was a silver-grey weathered oak (albedo mean 0.54, 0.51, 0.49); lit in place it was a white bench where the reference's is dark brown. Judge the paint's tone against the reference's lit and shaded values before the PBR stage, not only its design. Here the albedo was graded in linear light (0.50, 0.44, 0.38) with Marso's file kept beside it.
-- **Check the IOR and roughness maps, not just the albedo:** a chest's IOR map gave its inner walls a slight glossy sheen.
-- **Big flat surfaces get less texel detail in a shared atlas.** A modelled desk's Retexture (one job, the reference crop as `@reference`) matched on legs and edges, but the large top came out softer and greyer and needed a masked fix on its up-facing faces. *Superseded: Retexture now runs text-only and its maps are used as returned ([marso-precedence.md](marso-precedence.md)), and flat structure takes a tileable instead.*
-
-### Spindly assets and the coverage check
-
-- **Marso Retexture's coverage check rejects spindly assets** (Marso 1.21.2). A chair (15 thin parts) and a pedestal table failed three runs each with "0 of 1 maps made; coverage_below_target" whatever the prompt or atlas size (4K or 2K), while solid assets (stools, a cask) passed; thin stretchers behind legs came back smeared even on a passing stool.
-- The item still arrives as `awaiting_review` with a `review_file`: read `stages.edit.warnings` before looking at the paint (the blank texture renders as streaks).
-- Fallback that works: the environment's tileable wood through a second real-scale UV layer.
-
-### Timing and returned map size
-
-- One job with the photo as the style reference and a prompt for each part returned five 4K maps (albedo, roughness, normal, metallic, IOR) in about **10 minutes**. Start jobs early and keep modelling while they run.
-- **Returned maps were 4K whatever `atlas_size` said** (2048 asked for five of seven props). Resize to the tier the viewing distance sets after the maps are written out.
-
-### New Texture through the batch route
-
-- One `batch_submit` item on the single-mesh working copy (`mode` blank, `workflow` multiview, `review` ["edit"], `enhance` "", `reference_path` ""), the paint imported from `review_file` and judged unlit in Workbench (flat light, texture colour, five views), the condition image made with `edit_scene_image` from a 1024 px unlit capture, then `batch_review` approve with `condition_image_asset_id`. About 25 minutes in all; the first paint of a modelled barrel was accepted (oak staves with the grain along them, dark hoops, rivets, plank heads).
-- **`batch_submit` with an explicit `project_id` can fail** with "No project ... in the fetched list" although the ID is the environment's; submitting without it (Save to already set) worked. The Studio project had been renamed on Marso's side after its first image; the ID in `brief.md` was still right.
-
-### Blank upload copies left in the file
-
-- **What happened:** after nine New Texture runs the checkpoint file was 229 MB where the one before was 79 MB. Each run had left a copy of the uploaded mesh that no object used, a blank `Marso Retexture` material on it and a packed 4K blank image (`Marso_blank_<target>`). Blender keeps a mesh's material alive, so the orphan purge at save did not take them.
-- **Rule:** after adopting a returned look, remove those leftovers (only data no object uses) and compare the file's size with the last checkpoint before committing it.
-
 ## Tileable materials and swatches
-
-### Marso tileable image PBR
-
-- **`image_material` with `tiling_mode: "make_tileable"` fixes tile seams** (Marso 1.20.0). On an oak floor (same 1024 px swatch, same 1.1 m UV tile and HSV fix), the 1.13.2 material showed a straight seam across every board at each tile edge; the 1.20.0 tileable version has staggered board ends and no seam line. 1.20.0 also adds a normal map, which gives real grooves between boards at low angles. Colour and brightness from `cam_reference` didn't move. One job took about 6 minutes, mostly Marso's queue.
-- **Tileable isn't non-repeating.** The same distinctive boards (a grey one, a knot) still recur every tile, which reads as a grid from high views over large floors. For big surfaces use a larger tile (a swatch showing more boards, mapped bigger), or break the repeat in the shader (per-tile random offset/rotation, or a second tile blended by noise).
-- **Output resolution follows the input.** A 1024 px swatch came back as 1126 px maps (enlarged to make the edges meet); the input limit is 2048 px. For hero floors at the 4K tier, generate the swatch at 2048 and upscale or accept 2K.
-- **No scale control.** The maps follow the mesh's UVs with no Mapping node, so the real-world tile size has to come from UVs laid out at real size, or from a Mapping node added after the job.
-- **Text to tileable material = two jobs:** a swatch image (top-down, even light, no perspective) → `image_material` with `make_tileable`. `make_tileable` and `displacement` are priced as extras on top of one image PBR. The first test made the swatch with `generate_image`; later runs found `generate_scene_image` in object mode the reliable command (next group).
-- **Why tileables are the default for natural surfaces:** tileable surfaces with natural detail go through Marso tileable materials; procedural shaders stay for near-uniform materials, exact patterns and variation; large or distant surfaces get the Marso tile plus a procedural breakup mask. Reasons: photographic detail with a full PBR set, and the maps go to Unreal as they are (procedural shaders were the largest export cost on an earlier interior).
 
 ### Making a swatch: command, reference and size
 
@@ -441,20 +193,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **The swatch comes back at the size and aspect of its appearance reference.** A 600 × 226 crop gave a 600 × 226 swatch; a 576 × 720 crop gave a 576 × 720 swatch, too coarse for a tile and not square (one generation lost). Cut the crop square and enlarge it to 2048 × 2048 (the `image_material` input limit) before sending it: an upscaled, blurry crop still steers colour and character. Drawn layouts at 2048 px give 2048 px swatches for the same reason.
 - **Swatches come out de-lit**, so they look greyer than a warmly lit reference. Judge colour in the lit comparison, not on the flat swatch.
 - **Submit tileables in groups of five or fewer.** Of eight `image_material` jobs submitted at once, three failed with "Rate limited; exceeded retry attempts". Send the rest when the first group has finished.
-
-### Preparing the source image
-
-- **Bake an adopted shader's tint into the swatch.** Adopted shaders often tint the diffuse (Mix multiply with a constant, then noise and AO); a Marso image PBR made from the raw diffuse came out paler than the scene. Multiply the constant tint into the swatch (in linear) before `image_material`, so the returned maps are used as applied.
-- **Seamless sources go in as `already_tiled`** (check: the wrap-around row and column differences are no larger than neighbouring ones). A generated grid swatch is cropped to whole periods on the grout lines before `make_tileable`.
-
-### Seams and edge bands
-
-- **Look at every tileable's albedo wrapped round its edges before using it.** Four of eleven `make_tileable` results (oak, plaster, flagstones, ashlar) came back with a blurred grey-blue strip 70 to 170 px wide along the tile's edges, where the seam had been filled in: colour noise in place of the grain, a darker block in the ashlar. On single stones it went unnoticed for two kit rounds; on long oak members and plaster panels it showed as a pale band every repeat. Busy tiles (cobble, fieldstone, roof tile) hid the fill well. `sensei/scripts/blender/tileable_seam.py` `seam_report()` measures it: the faulty tiles read 7.8 to 39.6 standard deviations off in the edge band, the clean ones at most 4.2.
-- **Repair at the tiling step, not on the returned maps.** `make_seamless()` cuts a repeating tile out of the swatch itself (a minimum-error cut through a 10 % overlap strip, as in image quilting, with 10 px of feather), and `image_material` takes that file as `already_tiled`. The swatch's own pixels are kept, so grain and colour run through the seam. The tile shows 0.9 of the swatch: multiply the repeat by 0.9.
-- **A generated swatch can be a few per cent darker towards its edges** (plaster: 0.81 at the edge against 0.86 in the middle). After the cut that is a soft dark grid at every repeat. `flatten=True` divides out the large-scale brightness first.
-- **A swatch that came back as a patch on black gives a tile with a black border**, which reads as dark tiles on large fills; the seam check fails it on luminance. **Fix it at the source, not with UVs:** cut the patch out of its border (a soil swatch's middle 768 of 1126 px), `make_seamless()` the cut, send it as `already_tiled`, and set the repeat to the cut's real size (0.6 m × 768/1126 × 0.9 = 0.368 m). `make_tileable` on the cut was tried first and left a pale band on two edges. A UV workaround that anchored each kerb-joint box on the tile's middle folded the boxes' road and pavement faces to a line (zero UV area); those faces then read one texel each as dark streaks, and the joints looked black from every side.
-- **`already_tiled` can still shift the edges a little.** The soil's seamless cut passed `seam_report()`, but Marso's albedo came back with its edge bands 0.03 more saturated (z 6.0). Tiled 2 × 2 it shows no band, so it was recorded as an accepted open seam, with the numbers, rather than generated again.
-- **Run the seam gate after every regrade of a tile, not only after its job.** A flagstone albedo rewritten since its last check failed on colour along two edges (z 8.6) while the material's note still said pass; `level_edges` took it to 0.4.
 
 ### Repeats that show from far away
 
@@ -533,18 +271,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **A map derived from another map reads the file, not Blender's loaded pixels.** An oak albedo was rewritten on disk and its joinery variant regraded straight after: the variant came out byte for byte as the committed one, because the derive step read `image.pixels` of an image Blender had loaded before the rewrite. It was found only because `git status` did not list the file. Reload a file image before reading it, and compare a derived file's hash before and after whenever its source changed: an unchanged hash is a failed step.
 - **Kept originals are per tile: rename them when the tile is replaced.** A grading script that keeps an `_original` and a `_preweather` copy once and always starts from them used the old tile's copies after a new tile, and the old grade after a new grade. Rename the old ones (`*_v02`) before the first call, and delete `_preweather` before weathering a re-graded file.
 
-### Plants from flat lays of cuttings
-
-- **One flat lay per colour family, with a board of reference crops as the appearance reference.** "Six separate cuttings in a grid of three by two on a plain mid-grey card, seen from straight above, no pot, soil, text or shadows; species, leaf shapes and colours as in the board" gave six usable, separable parts at the first generation, three times (`generate_scene_image`, object mode, a 2048 px board).
-- **Cut by colour against the card's local grey, with its tint taken out.** A cast shadow is the card's grey, darker: far from the card in plain colour distance, but with no colour of its own. A rule on distance alone keeps the shadows as grey halos. Fill only small holes: a large enclosed patch is card seen between leaves.
-- **The card colour asked for is not always the colour returned.** One sheet came back on black instead of mid-grey. A cut that estimates the card's colour from the sheet itself, instead of assuming grey, took it without a change.
-- **The maps come from the bled colour, not from the sheet.** Marso `image_material` on a file that still has the card in it puts the card's shading into normal and roughness. Keep Marso's albedo as it came back and make the working albedo from it every time (alpha, grades), so a new grade does not stack on the last.
-- **Grade per cutting, in the sheet, measured in place.** The hydrangea came back pale, the wisteria pink, the geranium crimson, and ivy in a wall's shade went near black. Multiply each box of the albedo in linear light by gains read against the reference's colour clusters. A shader tint would not reach Unreal.
-- **Foliage in a wall's shade cannot reach a sunlit reference by albedo.** With the ivy's albedo raised past a real leaf's (114, 142, 53), its shaded cards still rendered 38, 42, 20 against the reference's 78, 71, 45. Stop at a plausible albedo and log the rest as a light difference (bounce from the lit street, for the Cycles pass).
-- **Shapes that read wrong, and what fixed them.** A wall patch filled evenly with cards reads as topiary: lay the cards along trails that wander down the wall. A flower head photographed from above reads as a plate from the side unless its card is a dome that reaches the head's rim. Flowers want to be smaller and more numerous than a first guess, in more green. Hanging racemes want narrow cards of mixed length. A mound needs cards inside it as well as on its surface, or the far side shows through.
-- **A climber on a post lies along its stem, in more than one kind of leaf.** Cuttings pointed away from the post at full size read as streamers standing 0.7 m off it; one kind of cutting laid evenly along the stem read as "a tidy ribbon ... like a garland". Cuttings of two or three kinds, unlike in size, with places left bare and a few side shoots, read as a plant.
-- **Review the masters in a scene of their own.** A temporary scene holding only the masters, the sun and the world rendered 13 views in 7 s; the full scene is not needed to judge a plant.
-
 ## Materials: colour matching and material classes
 
 ### Measure colour, don't judge it by eye
@@ -557,13 +283,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **A hue complaint is a ratio between channels.** An oak went grey, orange, then less orange over four critics while one box's mean stayed within a few levels of the reference. Red over blue was above the reference's on all four timber boxes (2.2 to 2.4 against 1.7 to 1.95): when every box is on the same side, move the albedo's blue until the ratio matches (8 % here), and leave it when the boxes straddle. Later three critics called the oak red while its brightness was tuned round after round on means; the post's middle tones against the reference's, channel by channel (red a fifth over, green level, blue under), gave the regrade in one step, and the next critic no longer called the posts or the beam red. Regrade every variant built on the same maps so it stays where it was.
 - **When two measures disagree on a colour change, take the smaller step.** An oak albedo was warmed after a critic's "cooler, greyer"; of four variants the one with the best band error (5.3 against 5.5) went on, though one of two matched timber boxes already read redder than the reference with it, and the next critic read "saturated orange-red ... overshot". A band error that moves 0.2 decides nothing; a matched box that crosses the reference's balance does.
 - **Measure a prop by material, not as a whole.** A barrel had been graded back and forth five times on critics' words ("bright orange with pale clean hoops", then "dark with near-black hoops"). With staves and hoops split by saturation on matched sunlit boxes, the staves had the reference's hue and were slightly darker, and the hoops were darker than the reference's, not paler. The measurable gap was range (the reference's staves 35 to 163 between their tenths, ours 63 to 125), which a pointwise contrast about the atlas's middle tone closes on an atlas of any layout.
-
-### Grading albedos
-
-- **A mask for near-black pixels is a level mask.** A barrel's iron hoops were near-black in Marso's albedo (4, 3, 3). A hue test (bluer than red) found none and a saturation test missed them, because a pixel that dark has no dependable hue or saturation. Select them by the brightest channel under a level, faded in over a band.
-- **A saturated red in full sun washes out under AgX.** Apples with an albedo of 126, 46, 40 rendered salmon pink in direct sun (sun strength 13). Darkening only the red pixels to half kept them red. Judge a saturated albedo in the render, in the light it will stand in.
-- **Noise painted into an atlas must be finer than the UV islands it lands on.** A patina in patches a seventh of the atlas across was cut off at the edges of a barrel's hoop islands and showed as hard-edged orange triangles on the bands.
-- **Zero-user materials vanish on save.** After swapping a material, give the old one a fake user if a revert should survive a reload.
 
 ### Material families and shared materials
 
@@ -668,24 +387,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **Block out everything as boxes first.** AnyScene (github.com/apekshik/anyscene) and a laundromat case study both fix proportions while everything is still a box. Adopted as phase 2b (proxy blockout).
 - **Place proxies by projection, not by eye.** Projecting each object's contact pixel through the fitted camera onto its support height placed 11 of 13 proxies right first time. A box overstates thin shells (a chair back): its top face reads higher than the real silhouette, so place those by their visible edge.
 - **Objects hidden in the viewport keep a stale `matrix_world`.** Blender does not evaluate them, so after a script moves a hidden proxy or stand-in, `matrix_world` and its bounding box in the world still give the old place. `proxies.replace_proxies` once read it, and moving a proxy after it was hidden silently did nothing (it now uses `matrix_basis`); later, flowers placed from a hidden stand-in stayed at a pot's old seat and the pot read as empty to a critic. Read a parentless stand-in's place from `matrix_basis`, or write `matrix_world` after moving it.
-
-### The placement check
-
-- **Validate placement programmatically.** AnyScene drops props onto surfaces with raycasts and runs a validator after every dressing pass (overlaps, clashes, floating > 1 cm), with a gate of 0 unexplained issues plus low-angle stills. Adopted as `validate_placement.py`. The Marso Box 2 comparison layout had first left one chest inside another.
-- **Copy the proxies' exemptions onto the instances** after placement, or every wall-mounted and hanging item is reported as floating.
-- **Validator corner rays miss when stacked boxes share exact side faces**: vary sizes slightly in stacks.
-- **A ray through the whole scene can step past the unit's own faces.** `validate_placement` reported props "floating 12 cm" that stood on a pavement plate: where the unit's underside lay exactly in the support's top face, the step landed under that face and the ray hit the ground inside the plate. Which units failed was chance. Fixed in the script: each other object is asked on its own through its BVH, so the unit never hides its support (`_gap_below` in `sensei/scripts/blender/validate_placement.py`).
-- **Planted units.** A tree's trunk runs into the ground, and a terrain is an open sheet: the floating check cast rays down from a unit's lowest point, which lies under the sheet, and found nothing below 901 of 905 trees. Fix it in the check, not by tagging exemptions: a unit whose root carries `planted = "<reason>"` passes when the ground's surface lies above its lowest point within a third of its height (at least 1 m); with no ground above it, it is reported as before. Crowns that interlock carry `allow_overlap` with the reason. A unit bedded in a slope deeper than a third of its height (a rock outcrop whose back runs into the hillside) also carries `planted_reach`, the depth in metres, which the builder sets from the ground it measured at the unit's back edge plus a metre. The check allows that depth and no more, so a unit sunk by mistake still fails.
-- **A BVH of quads is not the rendered surface.** `BVHTree.FromPolygons` on a height field's quads splits each warped quad its own way; on steep faces (a 5 m rise over a 1.5 m cell) the two triangulations differ by more than a metre, and plants set from it floated or sank. Build the BVH from `mesh.loop_triangles`. The placement check found it (2 of 2,203 units). One BVH built once also took the scatter from 190 s (`Object.ray_cast` per point) to 4 s.
-- **Replacing blockout masses with built structure moves the supports by centimetres**: a kerb 1 cm proud of the pavement, a coping 5 cm above the old wall top, a pier cap where a foliage box overhung the old edge. Run the placement check right after the swap and re-seat the proxies on what is there now (here: five units up 1 cm onto the kerb, three pots up 2 cm onto the cobbles, a flower box up 5 cm onto the coping and 15 cm clear of a pier cap). Planting that is meant to spill over a wall gets `allow_overlap` with its reason, not a new position.
-- **Check placement after scaling a generated prop.** Two sacks shown 1.45 times larger ran 15 cm into each other on their bench; `validate_placement` caught it, the render did not show it.
-
-### Swapping and rebuilding masters
-
-- **A generated master doesn't keep the old master's proportions.** Tableware regenerated through Tripo H3.1 via Marso came back with a plate 5.3 cm deep (the old one was 1.4 cm) and a bottle twice as wide. Swapping meshes onto placed copies needs a mesh-intersection pass afterwards (fanned plates cut through each other, handles hit neighbours, fruit piles overlapped). `validate_placement` doesn't see these, because it checks between dressing units, not inside one.
-- **Swap by mesh data, not by re-placing.** Every copy shared the master mesh with its origin at the bottom centre, so pointing the copies at the new mesh kept every position, rotation and instance scale.
-- **A rebuilt master does not reach its instances.** Instances share mesh data, and a rebuild makes new meshes. After rebuilding a master, give every instance (tests and assemblies) the new meshes by child suffix and copy `matrix_basis`; if the connectors did not move, the measured joints stand. Remove the orphaned meshes before saving.
-- **Name a master's parts `<root>.<part>`.** The instancing helper names the copies by what follows the root's name; parts named otherwise come out with broken names.
 
 ### Seats and fixings
 
@@ -816,19 +517,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **Don't undo a split by merging triangles by their normals.** A quick undo that dissolved every opposite-facing triangle pair joined triangles of neighbouring split quads in 8 meshes (wrong quads, leftover triangles; no vertex moved). Comparing face sets with the previous `.blend` restored those faces exactly, UVs included. Copy that `.blend` to the scratchpad first: Blender won't load data from the file that is open.
 - **A ring with several points along one side cannot be zipped from any point.** A shaft's flat cut into three columns gives four collinear points; a zip that pairs them makes a quad without area, which the normals gate refuses even on a buried cap. Start the zip where its smallest quad is largest, and raise an error when no start is clean.
 
-### Coplanar faces: Z-fighting hides out of frame
-
-- **Z-fighting hides out of frame.** A gallery floor and its edge beam had shared their top and outer faces since the base layout; `cam_reference` never saw that corner. `coplanar_check.py` found 246 exposed overlaps scene-wide (flush member joints in a bar counter, shelves, lanterns, window frames, roof ends flush with walls). Exposed vs buried matters: 185 more were inside other solids and harmless.
-- **Automatic fixes need guards.** A 2 mm recess turned an 8 mm plate inside out; recessing the shared mesh of instanced plates moved them all together and never separated them. `resolve()` now skips parts thinner than 4x the recess and shifts instances (alternating along a chain) instead of editing their mesh.
-- **Overlaps inside one mesh** (adopted from EL4CTEO/blender-skills): `coplanar_check` now gates **same-facing overlaps between loose parts of one mesh** and lists **back-to-back faces inside one mesh**; before, `check()` skipped every same-object pair. On one interior that found **11 exposed overlaps the old gate couldn't see**: the lead cames of all four arched windows (crossing strips flush on both faces, 0.016 m² each per side on three windows and 0.004 m² on the fourth) and a gallery rail (0.038 m² on top, two small ones underneath); and 11 meshes with back-to-back faces (one wall: 60 pairs, 34 m², glued from boxes). Camera-invisible helpers (a light gobo) are skipped. The check went from 80 to 100 s on 1735 meshes.
-- **Washers, plates and straps stand at least 3 mm off the face they sit on.** A crate's bolt washers at 1.3 mm were inside `coplanar_check`'s 1.5 mm plane tolerance: 16 exposed overlaps. Moved to 3 mm in the builder.
-- **A Retexture working copy lies exactly on its source.** Left in place (even in `90_Archive`) it fails the coplanar gate with one overlap per face. Park it away from the master as soon as its material is on the source parts, and set `hide_render`.
-- **Stagger end planes by 3 mm or more.** `coplanar_check` takes planes up to about 3 mm apart as one: roof members ending 1 mm inside their part met the slab's ends and the neighbouring part's members (65 exposed overlaps in the first build). Give each family its own end plane (slab 0, wall members 1 mm, roof oak 3 mm, blocking 6 mm), and keep the chamfers of two members that overlap in volume out of one plane.
-- **A frame member must not end in the plane of the body it lies on.** A first timber-frame build let studs reach 10 cm into the plaster body, ending 1 mm inside the part's end and at its foot: 25 exposed overlaps, because 1 mm is inside the plane tolerance and those faces show at every open end of a run. Lay the frame on the body (its back in the body's face) and give members that overlap their own fronts a few millimetres apart.
-- **Every joint inset the same distance makes coplanar faces where parts meet.** Balcony parts each stopped 1 mm short of the joint (handrail, posts, bearers, deck boards), so at every joint between two parts the end faces of four different members lay in two shared planes: 25 exposed overlaps on the test corner, none of them visible in the renders. Each member type now stops a different distance short (handrail 1 mm, posts 3, bearers 5, boards 7), and a rail that meets another at a corner is 4 mm bigger or smaller than it. The test corner went to 0 exposed overlaps in 60 meshes.
-- **Two walls that meet at a corner axis have their tops in one plane.** Whatever caps the corner (here the top quoin) has to end above the wall tops, or the overlap is exposed from above; the coplanar check finds it, a view from `cam_reference` does not.
-- **Dressed stones that stand proud by the same amount collide when two families meet**: a door's jamb stones next to a corner's long quoins shared a plane. Settled in the kit contract (a plain wall between an opening and a corner), and the assembly script should check it.
-
 ### Coplanar faces in assemblies, not only in parts
 
 - **Kits: run the coplanar check on the test arrangements and on the assembly, not only on the masters.** Each master of a street kit passed alone; assembled, nine overlaps appeared: a coping exactly as wide as the pier it enters, pier courses cut short to fake a joint (a slit through the pier), and every buried part ending on the same depth below ground. Give parts that enter one another different widths (a pier proud of everything that enters it), make joints with chamfers on full-size stones, give each part family its own depth below ground, and stand the tests on a ground slab.
@@ -844,16 +532,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 - **Don't assume a swatch's grain direction: measure it.** A first version of the check assumed vertical grain and read the plank swatch the wrong way round (125 false failures, and a test fix that turned the correct Blender boards crosswise). `image_grain_axis()` reads it from the albedo with a structure tensor (plank: U, coherence 0.58; beam: V, 0.62). A real-scale UV writer that lays the grain along U is wrong for a swatch whose grain runs along V: for timber, use `wood_grain_check.fix(objs)`, which reads the direction from the image and writes the UVs per loose part, instead of guessing.
 - **The object property `grain_axis` is the wood-grain check's exemption, not a note.** A builder that set it "for the record" switched the check off for 28 timber pieces whose grain ran across. Never set it unless the piece is meant to be exempt; `wood_grain_check.check()` reports the exempt count, and a builder's test should expect 0.
 - **A per-piece UV offset from a character-sum hash steps evenly between `plank_0` and `plank_6`**, so one mark in the swatch climbed a door in a diagonal. Hash with `zlib.crc32` instead.
-
-### Smooth bevels and UVs over arrises
-
-- **A Weighted Normal modifier on all-flat faces does nothing since Blender 4.1** (a flat face, `sharp_face`, ignores custom normals). 216 meshes carried one with no smooth face, so every bevel, chamfer and rounded arris went to Unreal faceted; the user saw it on door jambs, kerbs and steps. `bevel_shading.flat_weighted()` lists them; `audit_normals.gate()` reports them.
-- **Box-projected real-scale UVs split each rounded arris down its middle**: half the bevel takes the top's projection and half the front's, both stretched across the curve, so the tile showed as a lighter band along every edge. Unfolding the narrow faces from the broad face beside them (`bevel_shading.smooth_bevels()`) runs the texture on over the arris at true scale and moves the one seam a turn needs to the far crease.
-- **Chain the unfold across a band, never along it.** The first version followed every soft edge: the unfold ran round the whole stone through the corner patches, and the seam length doubled (kerb 4.0 → 7.7 m). Only stepping over the band's opposite long edge (parallel to the edge it came in by) held the growth to about 5 % (2967 → 3107 m over 106 meshes); the extra seams are the corner patches, centimetres long.
-- **Read a narrow-face stretch against the broad faces' own scale.** Door stones' bevels measured 0.10 stretch, but their broad faces sit at a UV/3D ratio of 0.90 themselves (the arch stones carry non-unit UVs); the unfold copies the neighbour's scale, so 0.10 was inherited, not made.
-- **Unfold only on real-scale tile UVs.** 72 prop parts and 13 kit parts carried a Retexture atlas (`MarsoUV`): a bevel face moved on it would sample another part's paint, so those only shade smooth.
-- **Carry the neighbour's whole UV mapping over the edge, not one scale.** Roof tiles' UVs run 1.41 along the slope on purpose; an unfold that took a single scale along the shared edge gave the tile fronts another texture scale than their tops (narrow-face stretch 0.5 against the source's own 0.41). Folding the face into the neighbour's plane and applying the neighbour's affine map matches it exactly (`narrow_vs_source` 0) and gives the same result as before on even UVs (the stones re-run within 0.1 %).
-- **`open_joins()` reused existing `open_` variants as they were**, so a change to the closed mesh never reached them: 12 roof variants stayed flat after their sources were smoothed. A reused variant is now rebuilt from its source.
 
 ### Blocks: one net from the show face
 
@@ -910,13 +588,6 @@ Test image: a 1600×900 frame of a dense office. Prototype: `sensei/scripts/segm
 
 ## Adopting an existing scene and expanding beyond the reference
 
-### Adopting a packed or broken scene
-
-- **Packed scenes: unpack image by image under the image's unique name, not with Blender's bulk unpack.** Marso and generator maps share file names (`normal.png`, `albedo.png`), so bulk unpack overwrites them, and `unpack(USE_ORIGINAL)` fails when the packed paths point at another machine's temp folder.
-- **Shorten generator names over 60 characters**: moving the `.blend` one folder deeper pushed 21 of them past Windows' 260-character path limit.
-- **`object_compare` on big adopted scenes:** volume boxes cover the Workbench ID render (now skipped), and flat colours can still shift; if the decode needs a wide tolerance, judge from crops instead.
-- **Stretched or black structure in an adopted scene: look at the atlas before anything else.** Three causes in one counter: a Marso map set wired to the wrong mesh, failed Retexture atlases (mostly black, the rest smeared), and an atlas repeated by a Mapping node so its black part tiled across the floor. Flat structural meshes are better served by a tileable on real-scale UVs than by another Retexture.
-
 ### Filling in the unseen side from one image
 
 From a first pilot of [future workflow B](future-workflows.md#b-one-image-with-the-unseen-side-filled-in-behind-where-it-was-shot) on an interior.
@@ -936,12 +607,6 @@ From a first pilot of [future workflow B](future-workflows.md#b-one-image-with-t
 - **Two editors open on one project make every unsaved change a coin toss.** A second editor, opened by the user, loaded the level from disk while a plant swap and new zoo entries sat unsaved in the first; to the user both were simply missing. Remote execution answers from every editor, and `ue_py.py` took the first, so even the check reads came from the wrong one. Now `ue_py.py` refuses two editors on one project unless `UE_PID` names one, and `quick_shot.py` refuses when the MCP port (held by the first editor only) belongs to the other. When redoing work in the second editor, set the builder's snapshot (`level_state.json`) and `zoo.json` to what that editor holds first; otherwise `collect_level` records the missing parts as deleted by the user and adopts the old actors as theirs, and the zoo thinks its entries are placed.
 - **With a second editor open on the project, saves fail silently for the packages it holds.** A sync reimported eleven assets into the user's editor; every save of one the other editor had loaded failed ("MoveFile was unable to move ... Error saving", `.tmp` files left in `Saved/`), so the changes were live in the editor and absent on disk, and so was the previous round's mesh. `build_assets.py` now names them (`_unsaved()`); `EditorLoadingAndSavingUtils.get_dirty_content_packages()` lists them without trying to save. Close the stray editor first, then save.
 - **Match a level by its exact path, never by prefix.** A prefix match on the level's name would also have edited a checkpoint copy the user had saved beside it. Scripts that change or save a level check its exact path. **A level copy is not a full checkpoint:** it references the same meshes and material instances, so later asset syncs change it too. Only a Git commit of the `.umap` with the assets freezes it.
-
-### Setting up and reusing Unreal projects
-
-- **Look before creating an Unreal project folder.** The user had already made the project from a template; copying an earlier project's `.uproject` and config over it dropped the template's plugin (GameplayStateTree), maps, game mode and input config. If the named project exists, import into it and only add what the pipeline needs (Python/scripting/MRQ plugins, `bRemoteExecution`); the template files under `Engine/Templates/` and the first startup log let you rebuild overwritten config.
-- **Another Unreal project's assets come over as a plain folder copy** when both projects run the same engine version and the content sits under one root (`/Game/<Project>`): copy `Content/<Project>/{Materials,Meshes,Textures}` to the same path, then `scan_paths_synchronous` in the open editor. References are by path, so nothing needs fixing; check the dependencies outside the root (Marso instances need the Marso plugin's `M_Marso_Base`, present in both projects). The copied `.uasset` files are byte-identical, so Git LFS stores them once.
-- **A shared script's first-build path can be untested.** `rs_parents.build_tint` called a helper local to another function (`out`), a NameError seen only when the parents don't exist yet: a new project is the only run that takes that path.
 
 ### Export: what becomes a mesh asset
 
@@ -1021,42 +686,16 @@ The first five are now rules in [PIPELINE.md phase 9](PIPELINE.md#9-export-to-un
 - **Procedural "rtx"-style materials** (noise/Voronoi/AO/object-space masks driving colour, roughness, transmission, e.g. a bottle's label vs glass mask) can't be carried by material parameters; bake them. Folding simple chains (Separate Color channel, Math multiply/add, Map Range, Mix with a constant) into per-instance affine remaps covers most of the rest.
 - **Tileables with a breakup mask:** exporting the tile (breakup folded to its mean) beats per-object bakes when the surfaces are many and large; log the lost breakup as an engine difference.
 
-### Bake mechanics
-
-- **Bake base colour with EMIT, not DIFFUSE colour.** A DIFFUSE colour bake of a metallic material is black (a galvanised duct's Marso input came out black and cost one `image_material` run). `bake_ue.py` routes the BSDF's Base Color input into an Emission shader and bakes EMIT.
-- **Tileable swatch fixes bake on a unit UV plane** at the map's own resolution: exact for any tiling, unlike a bake onto the (huge, tiled) floor's UVs.
-- **Cycles bakes go into the mesh's *active* UV layer,** not the one wired to the image node. Set the target layer active for the bake (an unnoticed mismatch rotated a sign 90° in Unreal).
-- **Bake speed:** a bake evaluates its whole scene at render settings, about 20 s per map on a 16M-face scene even with everything else hidden from render. Baking each object in its own one-object scene (`temp_override(scene=…, view_layer=…, active_object=o, selected_objects=[o])`) takes about 1 s. Don't bake while Unreal is open on the same GPU: VRAM ran out and 8 maps took 17 minutes.
-- **Object-space normal bakes** avoid tangent-basis mismatches when the bake UV isn't Unreal's UV0: decode in the material, mirror Y (Blender → Unreal), then Transform Local → Tangent.
-- **Solidify + object-space normal bakes:** a plane with a Solidify modifier gives both sides the same UV area, so the bake keeps whichever side was written last; in Unreal flip any decoded normal that points into the surface (tangent z < 0). It made a backlit-looking sign and posters render dark.
-
 ### Planning a large bake (from the Shibuya crossing project)
 
 - **Plan the bake, and edit materials with no level open.** Their bake plan set texture resolution by distance (ground 48 px per metre, buildings 26; full resolution within 110 m, falling to 0.3 beyond 230 m, measured from a point this review didn't trace; capped at 4096 and 2048) and could be printed as a dry run before baking. Material edits made by script with the level open used 47 GB of memory; the same edits headless with no map loaded didn't. Both adopted as notes in phase 9, untested here.
 - **Their bake speed** (theirs, not a rule): 902 meshes, 4.2 gigapixels, 2.9 GB of textures in 24 minutes at 4 samples, colour routed through emission so no lighting is baked in.
-
-### Normal maps: flip the green channel
-
-- **Normal maps were imported into Unreal without flipping the green channel.** Blender, glTF generators and Marso write OpenGL normal maps; Unreal expects DirectX. On a generator's fragmented UVs each island's bumps tilted a different wrong way: dark triangular patches in the world-normal and lighting views while base colour looked fine (the user found it on a basket). Fixed in `build_assets.py` (`flip_green_channel`).
-
-### Parent materials and instances
-
-- **Mask samplers need a linear default texture.** `/Engine/EngineResources/WhiteSquareTexture` is sRGB; as the default of a Masks sampler it made the parent material fail to compile, silently (grey checker in the render, "Default Material will be used" in the log only). Check the editor log after building parents.
-- **Rebuilding a parent material detaches every instance** (run the instance step after it). Update instances in place (`clear_all_material_instance_parameters` + reparent) rather than delete and recreate (slow reference scans, and an interrupted run leaves meshes on deleted assets). A child instance that overrides one static switch resets the others unless you copy them.
-- **Values a level build writes into material instances are lost by an instance rebuild.** `paper_transmission_scale` was applied only by `build_level.py`; rebuilding instances without rebuilding the lights blew the lanterns out for three days. Either write the value in both places or always run the level's `lights` step after `instances`. Regression renders must be compared with the lock's evidence render, not with the most recent render.
-- **Emissive strengths go in Blender units**: the level builder multiplies them by `emissive_scale` (600); fire emission typed in Unreal units came out as white blocks.
-- **Edit a baked material's variants, not only its base instance:** meshes with baked maps use per-mesh variants (`…__B000`), which kept the original emission.
 
 ### Transmission, translucency and alpha
 
 - **Partial transmission:** an opaque stand-in for Blender's transmission 0.25 needs base × (1 − T), or an opal globe glows white.
 - **Unreal translucency vs Cycles transmission:** translucency doesn't tint the background, so coloured liquids (beer) need high opacity (~0.85); clear glass ~0.12. Keep translucent materials one-sided: a two-sided translucent mesh can't sort its own faces (a bottle label tore).
 - **An alpha read from the albedo's Alpha channel can vanish in Unreal.** Every alpha-card plant (hydrangea, flowers, litter, tree cards) was invisible: the alpha came through the colour texture's Alpha channel and read 0 under the masks compression group. Forcing the instance's AlphaMul 0 / AlphaAdd 1 showed the plants, which proved the mask was the cause. The exporter now writes the alpha as its own greyscale linear map (`textures/_ue_alpha/<stem>_alpha.png`, channel R).
-
-### Textures: mipmaps and artwork sheets
-
-- **A texture whose sides aren't powers of two gets no mipmaps in Unreal** (`TMGS_NO_MIPMAPS`, and colour maps get `TC_EDITOR_ICON` compression). Marso's artwork maps keep the image's size (an awning valance's 2048 x 1707), and its seamless tileables are cut to 0.9 of the swatch (oak 1843, bark 1126, soil 691): 42 of 199 textures had no mips. A low-frequency map hides it. The valance's first wool normal at 2048 x 1707 aliased into a coarse, noisy grain; baked at 2048 x 2048 it read like the canvas. The setting also stays when a square file replaces the old one, so `build_assets.step_textures` now turns mips back on for a power-of-two texture and lists the others.
-- **Give an artwork sheet a tileable's surface by baking it into the artwork's UVs.** The valance's UVs are the artwork's image coordinates cut in slices (fleur-de-lis at true scale, plain cloth stretched and squeezed), so the canvas's wool can't be tiled over it. A bake script rasterises the sheet's triangles in UV space and takes each texel's place on the flat sheet from the mesh (local x and z: the folds are in y only). It samples the wool there at the canvas's 0.5 m repeat and turns it from the canvas's frame (U down the slope, V along) into the valance's (U along, V up). Then it lays it (reoriented normal mapping) over the artwork normal high-passed at 10 px, which keeps the embroidery's relief and drops the painted wrinkles the slices had squeezed into satin streaks. Roughness is the wool's (0.71; the artwork's was 0.59). Sample the tileable from its 1024 level where the sheet's texels are coarser than the tile's.
 
 ### Proving displacement in Unreal
 
@@ -1065,13 +704,6 @@ The first five are now rules in [PIPELINE.md phase 9](PIPELINE.md#9-export-to-un
 - **Screenshot tools follow the active viewport.** With a material editor focused, the high-res screenshot returned that editor's preview sphere, and two spheres compared as "no displacement". The editor MCP's `CaptureViewport` always shoots the level viewport, from a given pose.
 - **Restore the value that was there, not the manifest's.** The user had set the floor to 5.04 cm in the editor; restoring the manifest's 1.5 cm after the test would have undone their edit.
 - **`verify_displacement.py` needs collision.** Its line traces find nothing on meshes imported without collision ("no unobstructed view"). A Nanite tessellation A/B (`r.Nanite.Tessellation 1/1/0` from one camera, noise measured from the two "on" frames) proves displacement without it.
-
-### Nanite data and displacement in UE 5.8
-
-- **A Nanite flag isn't Nanite.** Setting `nanite_settings.enabled` through `set_editor_property` saved the flag but built no Nanite data (`get_num_nanite_triangles()` = 0); the mesh drew as a classic mesh, so tessellation and displacement silently did nothing, and the tableware went without Nanite too. Use `StaticMeshEditorSubsystem.set_nanite_settings(sm, ns, apply_changes=True)` and check the triangle count.
-- **Test one thing at a time in a throwaway level.** Three different materials (attributes route, a Marso displaced material, a direct-pin attempt) all stayed flat, which pointed away from the material and to the mesh. A side camera at 20 cm with a 50 cm marker made a raised plane obvious.
-- **Unreal 5.8:** `r.Nanite.AllowTessellation` is gone (`r.Nanite.Tessellation` is the only switch, on by default); Python can't connect the root Displacement pin (`MaterialProperty` has no member for it, and the editor-only input is protected), but Make Material Attributes → Displacement works, Substrate project included.
-- **Displacement changes how a surface catches light.** On one floor it let the low sun through the window lattice where the flat floor had shown one stripe; the Unreal floor moved toward the Blender render (floor diff −44 → −29).
 
 ### Displacement in Blender before the export: depths, joins, fins and arrises
 
@@ -1088,17 +720,6 @@ The first five are now rules in [PIPELINE.md phase 9](PIPELINE.md#9-export-to-un
 - **Modelled relief doesn't displace.** Eave tile ends, ridge tiles, ridge courses and hung tiles took the roof tile's height on top of their modelled shape (courses on a tile) and opened at every bevel and rim: 29,143 exposed edges on the house roofs. They now take slot 1, a copy of the tile material decided `not needed`: 133 edges left (eave fronts, ridge flats under the ridge tiles, verges). A material index set before a bmesh merge of meshes without slots came back 0; a face attribute (`td_piece`) survived it.
 - **An arris closes when its two faces share one vertex: one normal and one UV.** Smooth shading alone still leaves a UV seam, and the export splits there too, each side reading its own height. `tile_displacement.soften_edges()` unfolds the narrower face's UVs from the broader face over the edge and makes the edge smooth under Weighted Normal; it closed 35 arrises (a lower road, pavements, a lucam, castle dormers and a tower roof). What it cannot do: an arris between two broad faces (a ridge: unfolding would turn one slope's tiles upside down), a face that continues into another part (its UVs carry the tile into the neighbour; the first run without that rule made 27 steps on the castle hall roofs), and the castle cones' and pinnacles' own UV seams, which `joins()` counts since it measures seams too. A soften run changes meshes in place: the bad first run was put back by linking the saved `.blend`'s meshes (a copy of the file: Blender won't link from the open one) and copying UVs and shading flags, which works because soften never changes topology.
 - **An edge that leans towards a buried face only matters on a join.** Where no other part carries the surface on (a pier's round against the bank it stands in), the lean opens nothing that a split would close; `joins()` counts `unsplit` only on matched joins and only past 1 mm.
-
-### Foliage and cloth wind
-
-- **A Fab (Megascans) plant material can carry our plant cards.** The user found our cards too shadowy on the one-sided masked parent and asked for a Fab plant's material on them. Its instance runs on `M_MS_Foliage` (two-sided foliage, masked) and reads one packed mask, checked by exporting `T_*_ORT`: R opacity, G roughness, B translucency. Making our instances children of the Fab plant's own instance (not of `M_MS_Foliage`) keeps its exact settings; we set only our albedo, normal and a packed map built from our alpha and roughness, plus translucency from the leaf brightness (a step in that scene's asset builder). At first wind and branch masks were turned off, because our meshes carried no vertex colour and the Megascans material read white as "everything is a moving tip".
-- **The Megascans foliage vertex colours, read from the Fab plant's own mesh** (exported from Unreal as FBX and opened in background Blender: walking the material graph in Python fails on 5.8, named reroutes are protected and `expression_collection` isn't exposed): R a gradient along each leaf from base 0 to tip 1; G and B one random value per leaf; A the plant's height gradient, 0 at its foot. Our cards are strips of three vertex rows built from the stem end, so R is 0, 0.5, 1 by vertex index pair. A by plant: the height gradient for free-standing pots and beds; **R x 0.35 for trees with bark and R x 0.3 for wall plants**, so each card swings about its own stem end and doesn't leave its limb or wall (the bark and the wall stay still). With the colours in, the parent's own switches (wind on, branch mask, twig mask) are inherited as they are; switching the two masks off again changed the frame by 1.6 levels of 255 (noise).
-- **Vertex colours:** a `BYTE_COLOR` corner attribute written through `.color_srgb`, so the FBX (colours sRGB by default) carries exactly the bytes; Unreal imports them only with `vertex_color_import_option` REPLACE (the default ignores them, and a mesh without colours reads white). No M_RS or Marso parent reads vertex colour, so REPLACE is safe for every mesh.
-- **Pivot-based wind needs the pivot where the plant is held.** The Fab foliage wind turns each mesh about its own pivot (`QMF_WindAnimation`: `RotateAboutAxis` about `ObjectPivotPoint`, times vertex colour), so how far a leaf moves is its distance from the pivot times its weight. Splitting a wall plant into one mesh per card with the origin at each card's middle cut the lever from up to a metre to 20 or 30 cm, and the user saw no wind. Two more causes hid behind it: the whole plants' meshes had been imported with no vertex colours, which the material reads as white (full weight everywhere, so they had moved more than their weights said), and single-quad cards were not counted as cards by the weight script, so they carried 0. Fixed without moving any pivot (that would shift every placed actor): the parts take their whole stem-to-tip gradient and a child instance with the primary strength scaled by the measured gap. Before splitting or re-pivoting anything on a pivot-based wind, measure the tip movement before and after, and check `has_vertex_colors` on the meshes you compare against.
-- **Cloth moves along one sheet direction, not its normals.** Flags are closed (solidified) meshes: following each vertex normal would push the two faces apart and the flag would swell. The direction is the main eigenvector of the area-weighted normal tensor (sign-free, so both faces count the same), stored in B and A as Blender mesh-space x and y; Unreal's mesh space is Blender's with y negated, and the shader rebuilds z and transforms local to world. R holds the cloth to its pole, cord or mast (0 there, 1 at the free edge); ripples run from the held edge out (`WaveCycles`).
-- **Material graph details:** `MaterialExpressionSine` defaults to a period of 1: set `period` to 2 pi for sin(x). Single-input nodes (Sine, Normalize, Transform, SquareRoot, Saturate) connect with an empty input name, as the existing graphs do. World Position Offset moves vertices out of a mesh's bounds: widen them (`positive_bounds_extension`, 1.5 x the largest offset) and set the parent's `max_world_position_offset_displacement`.
-- **Judge wind from a normal viewing distance.** A first pair of check frames from a camera under a jetty, with ivy 30 to 50 cm from the lens, made the ivy look as if it flew about; from `cam_reference` the same wind shifts racemes and leaves by a few pixels and the banners swing at their lower points only. Diff two quick shots taken a few seconds apart: moving parts light up, static ones show only frame noise.
-- **Start the sway gentle.** The first amplitudes were a little strong for a still street view, and the user had the default sway halved. Cloth: WindAmp and WindPush halved in the wind presets (the shader is linear in both). Plants: `Local Primary/Secondary Wind Strength` 0.5 on our six card instances, while the user's own Fab instance keeps 1.0. A wind step that rebuilds only the moving materials and the cloth bounds keeps such a change quick.
 
 ### Decals in Unreal 5.8
 
@@ -1141,38 +762,6 @@ The first five are now rules in [PIPELINE.md phase 9](PIPELINE.md#9-export-to-un
 - **Clip start:** Cycles clips by distance along the ray; `r.SetNearClipPlane` works in MRQ as a *start console command* (not as a console variable). Check with the ray distance before building anything for it.
 - **Local Fog Volumes** didn't render in the Movie Render Queue (UE 5.8): dense Blender steam or smoke volumes have no working equivalent yet.
 
-## Marso add-on and batching
-
-### Setup and what the add-on exposes
-
-- **Marso won't run until its cache and downloads folders are set.** The bootstrap saves them permanently.
-- **Add-on 1.7.1 had no Studio project picker**, so outputs went to the default "Blender AddOn" project. Record the project in `brief.md`.
-- **The add-on only exposes model, polygon count, texture quality and wait-for-mint.** Tripo's quad/retopology options and Meshy's remesh weren't available through it (add-on 1.7.1).
-- **A rejected API key** shows as "Invalid API key" on `refresh_credits` and `list_studio_projects` while `get_configuration` still says `api_key_set: true`; `find_update` works without a key.
-
-### Running jobs while modelling
-
-- **A bpy-timer queue** (`sensei/scripts/blender/marso_queue.py`) runs add-on jobs back to back while the agent keeps modelling. MCP calls block Blender's main thread, so the timer only advances between calls: keep calls short while a batch runs.
-
-### Batches
-
-- **A batch applies its maps only in the file it was submitted from.** A batch item is bound to the `.blend` path it was submitted from: keep that file open under that name until the item has applied, then Save As the next version. Don't Save As to a new version while items are pending; checkpoint after the last item settles.
-- **`image_material` is rate limited: eight jobs at once lost three** ("Rate limited; exceeded retry attempts"). Send four or five, then the rest.
-- **New Texture through a batch with `review: ["edit"]` works end to end:** paint held for review → `batch_review` approve with `condition_image_asset_id` → PBR → applied to the working copy. A rejected item is sent again as a new batch.
-- **The `batch_submit` scene_asset pipeline works from reference crops** (add-on 1.13.2: crop → clean product image → Hunyuan → PBR, up to 4 jobs at once, review hold at the image stage). Gotchas: 5 of 7 product images came back on **black** despite a white-background prompt, and three stayed black after a second, explicit prompt (chair, fern, driftwood): accepted after 2 tries. The 3D step validates **subject fill ≥ 50 % of the frame** (a long thin driftwood failed in a square frame; a levelled tight crop with "fills 70 % of the frame" passed). One mesh run was held with "could not confirm the run started" and needed a retry. Minted USDs import at a plausible real scale (a pouf at 0.63 m vs 0.60 target).
-
-### Job results and outputs
-
-- **`get_job` returns the job itself** (`status`, `message`, `result`, `error`), not `{"job": ...}` (add-on 1.22.1).
-- **Batch item outputs carry `review_url`, a signed download address with temporary credentials.** Never print or log it; read `review_file` (the local GLB) instead.
-- **`image_material` names the material as asked but leaves its maps in the add-on's download folder with absolute paths.** Copy them into the environment's `textures/<id>/` and set up `UV_real` and `Tile_Mapping` (an environment's surfaces script did this).
-- **Marso PBR on a Tripo mesh leaves Tripo's image nodes in the material, unlinked.** The intake saved them as extra maps; `generated_intake.intake()` now saves only what the shader uses.
-
-### Texture limits and results
-
-- **Edit Texture refuses a generated mesh whose own atlas has overlapping faces** ("faces … overlap in one material's UV map"); `auto_uv: true` doesn't help and `prepare_assembly` refuses a single mesh. An urn's colour was repaired by grading its albedo instead.
-- **Marso image PBR returns almost no metallic for dark oxidised iron** (mean 0.05 on a wrought-iron tile). It reads as dark iron in a flat review render; judge it in the lit comparison before changing anything.
-
 ## Rendering, files, cost and time
 
 ### Files and paths
@@ -1184,11 +773,6 @@ The first five are now rules in [PIPELINE.md phase 9](PIPELINE.md#9-export-to-un
 
 - **Render on the GPU explicitly.** Background Blender renders on the CPU until GPU preferences are set (AnyScene reports this cost its reference scenes hours). A live Blender here had the device set to None. Fixed with `gpu.py`.
 - **Heavy renders as background jobs, one GPU job at a time.** Adopted from AnyScene as `render_queue.py`.
-
-### Cost and time
-
-- **A first end-to-end interior cost 705 credits** (12 images, 7 × 3D + PBR, 1 Retexture), against an estimate of 1,400–1,600. On the sequential add-on route: images ~35 s (29–37 s each), 3D ~6.5 min, Retexture ~6.6 min; one `create_3d_asset` (Meshy 6, 30K) took about 15 min including Marso's PBR step.
-- **Scale and cost expectations from AnyScene:** about $150 and roughly a day of agent work for a 90-prop scene. "Real places are small": density sells realism more than size does.
 
 ### Generated rock outcrops on a scripted terrain
 
@@ -1249,7 +833,3 @@ Source: a third-party project, someone else's AI-built scene (Higgsfield Studio'
 - **One camera lined up to the pixel in Blender and Unreal**, so the per-object check can compare Unreal against the Blender final instead of hand-placed patches (Miami measured 0 px shift).
 
 **Not taken:** renting cloud GPUs and planning around cold Unreal editors (renders here take 40 to 85 s on a local RTX 4090); a look applied in memory with the level never saved (it conflicts with "the user's Unreal edits win"); layered passes and the grey-to-render reveal (no video deliverable); READY files (no agent fan-out to coordinate); Movie Render Queue's 200 % screen percentage and other film settings (their 1 to 6 code-value differences are inside "near enough").
-
-### EL4CTEO/blender-skills
-
-- Compared the popular [`EL4CTEO/blender-skills`](https://github.com/EL4CTEO/blender-skills) (28 general Blender skills) with the Marso skills. Not adopted as skills: its scope is general (characters, rigging, Roblox, weather), its `blender-core` claims every Blender request, and its "clean AI-generated assets" recipe welds, decimates and remeshes, which our polygon rule forbids. Adopted: four checks its `qa_check.py` makes and our gates didn't, each put into the gate that owns the area (normals topology, overlaps inside one mesh: see *Geometry checks* above).

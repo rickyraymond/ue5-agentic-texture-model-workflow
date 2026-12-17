@@ -31,6 +31,13 @@ One row per round: a family of 10 to 20 parts. Round status: `planned` → `mast
 
 ## Surface materials
 
-| ID | Surface | Class | Source (swatch / retexture / procedural) | Physical repeat | Displacement (yes/no, depth, reason) | Used on | Status |
+| ID | Surface | Class | Source (swatch / baked / native / procedural) | Physical repeat | Displacement (yes/no, depth, reason) | Used on | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | todo |
+
+## Seia asset receipts
+
+Keep private inputs and raw task payloads outside version control. Link reviewed masters to their local receipt IDs.
+
+| Asset | Provider and model | Job or cache origin | SHA-256 | Billed credits | Owner and terms | License review | PBR and UE pilot |
+| --- | --- | --- | --- | --- | --- | --- | --- |

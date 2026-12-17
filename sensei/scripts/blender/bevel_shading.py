@@ -17,7 +17,7 @@ takes the top's projection, half the front's, both stretched), so the texture sh
           arris at true scale and the one seam a turn needs lands on the far crease; broad faces never move
         - every object using the mesh gets a Weighted Normal modifier (face area, keep sharp) if it has none
       UVs are unfolded only on `uv_layer` (the real-scale tile layer, `UV_real`). A mesh without it (an atlas such as
-      `MarsoUV`, where a Retexture's paint lives: a bevel face moved there would sample another part's paint) only
+      `AssetUV`, where a Retexture's paint lives: a bevel face moved there would sample another part's paint) only
       shades smooth. Returns counts per mesh (`uv`: the layer unfolded, or None) and in total.
   flat_weighted(objects=None)
       Meshes with a Weighted Normal modifier and no smooth face: the modifier does nothing there (the bug above).
@@ -158,7 +158,7 @@ def smooth_bevels(materials, narrow=0.04, sharp_deg=60.0, dry_run=False, objects
         bm.from_mesh(me)
         bm.faces.ensure_lookup_table()
         bm.normal_update()
-        # unfold only on the real-scale tile layer: an atlas (MarsoUV, where a Retexture's paint lives) keeps its UVs,
+        # unfold only on the real-scale tile layer: an atlas (AssetUV, where a Retexture's paint lives) keeps its UVs,
         # since a bevel face moved on it would sample another part's paint; its faces only shade smooth. A mesh
         # unwrapped per block (unfold_blocks) keeps its nets too
         uvl = bm.loops.layers.uv.get(uv_layer) if uv_layer and not me.get("block_unwrap") else None

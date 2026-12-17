@@ -11,13 +11,11 @@ Opens Blender for this project, ready for agent work, and reports the result as 
                                                         otherwise starts Blender with an unsaved scene.
   * The file is already open in a Blender without MCP -> does not open a second copy; reports it instead.
 
-The in-Blender part (blender_bootstrap.py) enables the MCP and Marso extensions, starts the MCP server,
-saves Marso's cache/downloads folders and, when "marso_relay" is true, connects Marso Agents.
 
 Settings live in .claude/blender-bootstrap.json (all optional):
   { "active_environment": "<env-id>", "new_file_setup": "sensei/scripts/blender/setup_scene.py",
     "blend_file": "<path relative to project>", "blender_exe": "<path to blender.exe>",
-    "marso_relay": true, "wait_seconds": 45 }
+    "wait_seconds": 45 }
 
 Usage: start_blender.ps1 [-ProjectDir <path>] [-Environment <env-id>] [-DryRun] [-StatusOnly]
   -Environment  the environments/<env-id> folder to open; overrides "active_environment" for this run (use it when
@@ -60,7 +58,6 @@ $cfgPath = Join-Path $ProjectDir '.claude\blender-bootstrap.json'
 if (Test-Path $cfgPath) {
     (Get-Content $cfgPath -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $cfg[$_.Name] = $_.Value }
 }
-$relay = if ($cfg.ContainsKey('marso_relay')) { [bool]$cfg['marso_relay'] } else { $true }
 $waitSeconds = if ($cfg.ContainsKey('wait_seconds')) { [int]$cfg['wait_seconds'] } else { 45 }
 
 # ---- which .blend ----
@@ -113,7 +110,7 @@ if ($sameFile) {
 }
 if ($StatusOnly) {
     $would = if ($leaf) { "it would open $leaf" } else { 'no environment set: name one or set active_environment in .claude/blender-bootstrap.json' }
-    Out-Hook "Blender is not running (not opened at session start, by design). When a task needs Blender, run the blender-marso-bootstrap skill ($would)."
+    Out-Hook "Blender is not running (not opened at session start, by design). When a task needs Blender, run the blender-bootstrap skill ($would)."
 }
 
 # ---- which Blender ----
@@ -134,7 +131,6 @@ if ($blend) { $argList += "`"$blend`"" }
 $argList += @('--python', "`"$bootstrap`"", '--', '--status', "`"$status`"")
 if ($create) { $argList += @('--create', "`"$create`"") }
 if ($setupScript) { $argList += @('--setup', "`"$setupScript`"") }
-if ($relay) { $argList += '--relay' }
 
 if ($DryRun) {
     Out-Hook ("DRY RUN: would start `"$exe`" " + ($argList -join ' '))
@@ -154,4 +150,4 @@ if (-not (Test-McpPort)) {
     Out-Hook "Started Blender ($action) but the MCP server is not answering on port $Port yet; check Blender's MCP add-on."
 }
 $errs = if ($report -and $report.errors) { ' Problems: ' + ($report.errors -join '; ') } else { '' }
-Out-Hook "Blender ready: $action, MCP on port $Port, Marso enabled$(if ($relay) { ' and connecting to Marso Agents' }).$errs"
+Out-Hook "Blender ready: $action, MCP on port $Port.$errs"

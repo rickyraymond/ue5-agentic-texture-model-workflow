@@ -161,7 +161,7 @@ def main():
 
 
 # The small GitHub mark in the page's bottom-right corner links here (the workflow's files and folders).
-REPO_URL = "https://github.com/UnrealSensei/sensei-environment-workflow"
+REPO_URL = "https://github.com/rickyraymond/ue5-agentic-texture-model-workflow"
 
 TEMPLATE = r"""<!doctype html>
 <html lang="en">
@@ -325,7 +325,7 @@ details[open] > .wf-set-s::after { transform: rotate(180deg); }
 .wf-set-foot { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 .wf-detail .wf-foot { margin-top: 10px; font-size: 12px; color: var(--muted); }
 .wf-detail .wf-foot b { color: #aaa; font-weight: 700; }
-/* tools: Marso and 3D generation toggles, styled as the show flags */
+/* tools: Tripo and 3D generation toggles, styled as the show flags */
 .wf-tools { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
 .wf-mode { display: inline-flex; gap: 6px; }
 .wf-flag[data-tool] i { border-top-style: solid; }
@@ -387,7 +387,7 @@ details[open] > .wf-set-s::after { transform: rotate(180deg); }
       <div class="wf-subtitle">__TITLE__</div>
       <div class="wf-view" role="group" aria-label="View"><a href="?view=simple" data-view="simple">Simple</a><a href="?view=advanced" data-view="advanced">Advanced</a></div>
       <div class="wf-flags" role="group" aria-label="Show flags"><span class="wf-flags-label">Show</span></div>
-      <div class="wf-tools"><span class="wf-flags-label">Tools</span><div class="wf-mode" role="group" aria-label="Tools (settings: use_marso, use_3d_generation)" title="⚙ use_marso · use_3d_generation: both on by default; an environment can switch either off in its brief"></div></div>
+      <div class="wf-tools"><span class="wf-flags-label">Tools</span><div class="wf-mode" role="group" aria-label="Tools (settings: provider, use_3d_generation)" title="⚙ provider · use_3d_generation: preview a route without changing project settings"></div></div>
       <div class="wf-vars" role="group" aria-label="Workflow variations">
         <button class="wf-vars-h" type="button" aria-expanded="true">Variations <em>▾</em></button>
         <div class="wf-vars-list"></div>
@@ -737,18 +737,18 @@ details[open] > .wf-set-s::after { transform: rotate(180deg); }
       <div class="wf-foot">${reach}<b>Click</b> a card for its steps · <b>Esc</b> to close</div>`;
   }
   function closeVarPanel() { varOpen = false; refresh(); }
-  // ---- tools (top) = ⚙ use_marso and ⚙ use_3d_generation, two independent toggles, remembered per browser ----
-  // A card's `modes` swap its title, tool, summary, steps or settings, or hide it: "no-marso" applies with Marso off,
-  // "no-gen" with 3D generation off, "no-marso-no-gen" with both off (applied last). An arrow or OR pill with a
-  // `when` ({marso: false}, {gen: false}) shows only under those toggles.
-  const TOOLS = [['marso', 'Marso'], ['gen', '3D generation']];
-  const tools = {marso: true, gen: true};
+  // ---- tools (top) = ⚙ provider and ⚙ use_3d_generation, two independent toggles, remembered per browser ----
+  // A card's `modes` swap its title, tool, summary, steps or settings, or hide it: "no-tripo" applies with Tripo off,
+  // "no-gen" with 3D generation off, "no-tripo-no-gen" with both off (applied last). An arrow or OR pill with a
+  // `when` ({tripo: false}, {gen: false}) shows only under those toggles.
+  const TOOLS = [['tripo', 'Tripo'], ['gen', '3D generation']];
+  const tools = {tripo: true, gen: true};
   try { Object.assign(tools, JSON.parse(localStorage.getItem('wf-tools') || '{}')); } catch (e) {}
   const override = n => {
     const m = n.modes || {}, o = {};
-    if (!tools.marso) Object.assign(o, m['no-marso']);
+    if (!tools.tripo) Object.assign(o, m['no-tripo']);
     if (!tools.gen) Object.assign(o, m['no-gen']);
-    if (!tools.marso && !tools.gen) Object.assign(o, m['no-marso-no-gen']);
+    if (!tools.tripo && !tools.gen) Object.assign(o, m['no-tripo-no-gen']);
     return o;
   };
   const toolsMatch = when => !when || Object.entries(when).every(([k, v]) => tools[k] === v);
@@ -760,7 +760,7 @@ details[open] > .wf-set-s::after { transform: rotate(180deg); }
     edges.forEach(e => e.el.classList.toggle('var-hidden', hid(e.from) || hid(e.to) || !toolsMatch(e.when)));
     alts.forEach(t => { const h = hid(t.a) || hid(t.b) || !toolsMatch(t.when); t.line.classList.toggle('var-hidden', h); t.pill.classList.toggle('var-hidden', h); });
     loops.forEach(l => { const h = hid(l.from) || hid(l.to); l.el.classList.toggle('var-hidden', h); l.label_el.classList.toggle('var-hidden', h); });
-    // The legend lists only the tools of the cards on screen (e.g. "Other 3D generator" only without Marso).
+    // The legend lists only the tools of the cards on screen (e.g. "Other 3D generator" only without Tripo).
     drawLegend(new Set(DATA.nodes.filter(n => !hid(n.id)).map(n => n.ai)));
   }
   DATA.nodes.forEach(n => { n._base = {title: n.title, ai: n.ai, detail: n.detail, steps: n.steps, settings: n.settings, glyph: n.glyph, thumb: n.thumb}; });
@@ -789,7 +789,7 @@ details[open] > .wf-set-s::after { transform: rotate(180deg); }
     // A variation with `tools` sets the Tools toggles; leaving it for one without turns both back on.
     const hadTools = variation && variation.tools;
     if (v.tools) { Object.assign(tools, v.tools); applyTools(true); }
-    else if (hadTools) { tools.marso = true; tools.gen = true; applyTools(true); }
+    else if (hadTools) { tools.tripo = true; tools.gen = true; applyTools(true); }
     variation = v; varOpen = !!open; hovered = null; selected = null;
     varSet = new Set(v.nodes && v.nodes.length ? v.nodes : DATA.nodes.map(n => n.id));
     const focus = new Set(v.focus || []);

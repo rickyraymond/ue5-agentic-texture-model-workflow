@@ -1,0 +1,12 @@
+{
+  "project": "cultivar2095",
+  "provider": "tripo",
+  "model": "auto",
+  "face_limit": 40000,
+  "budget_credits": 0,
+  "license": {
+    "source": "Tripo generation from user-selected input",
+    "terms": "https://developers.tripo3d.ai/en/terms",
+    "review": "pending"
+  }
+}

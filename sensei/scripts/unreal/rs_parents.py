@@ -24,7 +24,7 @@ Parameters (instances set these):
             Value, NormalStrength, EmissiveColor/Strength/Scale, Specular, Tiling, Offset, ClipDist, Transmission,
             TransmPower, OpacityGlass, PaperColor, PaperTransmission
 
-Displacement (rule: Marso tileable height maps are used in Unreal, not in Blender; settings.md
+Displacement (rule: tileable height maps are used in Unreal, not in Blender; settings.md
 `tile_displacement`): a separate parent M_RS_OpaqueDisp, built by ensure_disp_parent() with its own version tag
 (`rs_disp_parent_version`), so adding it never rebuilds the four parents above or touches their instances.
 It is M_RS_Opaque with its outputs routed through Make Material Attributes (Unreal 5.8's Python exposes no

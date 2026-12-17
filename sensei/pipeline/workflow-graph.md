@@ -1,84 +1,41 @@
-# Workflow graph: which AI does what
+# Seia workflow graph
 
-- **Two views**: the page opens in **Simple**, and a switch at the top left (**Simple** / **Advanced**) moves to **Advanced**, the full graph described below (`?view=advanced` opens it directly). Simple is [workflow-graph-simple.json](workflow-graph-simple.json): 15 cards with plain titles and one branch point (generate with AI or the AI models it in Blender). It shows the main path only: your image (or one AI paints) is the target, with three reviews (the grey layout, the objects, the lit scene) and no image review; starting from an existing Blender scene is left to the Advanced view), five colours, and only the Loops flag (no settings, fallbacks, tools, choices or variations). Its cards borrow the Advanced cards' pictures with `thumb_from`. Keep it in step with the Advanced graph when a change affects the beginner's picture of the flow.
-- **Graph source (Advanced):** [workflow-graph.json](workflow-graph.json): nodes (title, AI, phase, caption, `detail` = the plain summary, `steps`, settings, image, position, `link` = raw doc), edges, fallback edges and OR alternatives. `steps` is a list whose items are either a string or `{"t": "step", "s": [substeps…]}`; substeps nest the same way, so a node can hold steps within steps. Keep one node per stage and put its sub-stages in `steps` (e.g. UE5 export **and** lighting match are one node). `loops` lists the back-edges: `{"from", "to", "label", "why"}` (`from` = `to` for a step that repeats itself). Add one whenever a step can send work back to an earlier step. This is the single source of truth for the flow.
-- **Viewer:** [workflow-graph.html](workflow-graph.html), a self-contained, left-to-right **skill tree** in the visual language of `Design Language/02-skill-tree-design-language.html`: near-black canvas, fixed dot grid, 16:9 image cards, coral arrows, OR pills, hover glow. Open it in a browser. **Hover** a card for its summary; **click** pins it and shows the summary, its settings and its steps; **Esc**, the × button or a click on empty canvas unpins. Cards don't open documents: the graph is the user's high-level view, so all its text (summaries, steps, loops, variations, settings) is **short and plain**: no function names, file paths or numbers beyond the ones that matter. The detail lives in the pipeline docs; `link` in the JSON only records which doc a card comes from. Drag to pan, scroll to zoom, F to fit all. The details panel sits centred on the right edge.
-- **Cards** show only their name, on the bottom of the thumbnail, with the dot of the tool that does the step; the ⚙ line below appears with the Settings flag. Phase numbers aren't shown.
-- **Tools** (top left, remembered per browser): two independent toggles in the show-flag style, **Marso** and **3D generation**, both on by default: the ⚙ `use_marso` and ⚙ `use_3d_generation` settings. A card's `modes` in the JSON swap its title, tool, summary, steps or settings, or hide it (`hidden: true`): `no-marso` applies with Marso off, `no-gen` with 3D generation off, `no-marso-no-gen` with both off (last). An edge or OR pair with a fourth/third element such as `{"marso": false}` shows only under those toggles. The legend lists only the tools in use. With Marso on, the **Marso Library** card comes before generation: every object that would be generated is searched there first. With 3D generation off, the generation cards are hidden; a library miss goes to scripted modelling. Pipeline side: [PIPELINE.md](PIPELINE.md#tool-toggles--use_marso-use_3d_generation) (untested with either off).
-- **Variations** (top left, below the show flags; a dropdown, closed on load, V opens or closes it): the ways the workflow differs from the default (`variations` in the JSON: title, short name, setting, summary, steps, link, `nodes` = the cards it shows, `focus` = the cards it adds or changes). One variation is always selected, **Default (match a reference image)** on load, and its short name shows in the dropdown's header. Only the selected variation's cards are shown: every other card is hidden with its arrows, loops and OR pills, and the view fits the cards that remain. Its focus cards glow. Clicking a variation selects it and opens its *What changes* panel; clicking it again, Esc, × or a click on empty canvas closes the panel and keeps the variation. Listed: Default, Kit-first, Adopt an existing Blender scene, Beyond the reference, Modular kit inside a matched scene, Iterating with the user, Scripted modelling only and Without Marso (these two set the Tools toggles when chosen; leaving one of them for a variation without `tools` turns both back on; Without Marso hides the Tripo cards, since Tripo runs through Marso), Never-stop run, Settings that tune it (the ⚙ cards glow). The additive ones (beyond the reference, kit in a scene, never-stop, settings) show the default path plus their own cards. Adopt shows the default path with the Existing Blender scene card in place of the reference image: new or replaced assets still take every build step. When a variation is added or changes, update its entry here and in the JSON.
-- **Show flags** (top left; remembered per browser and per view): **Loops** (also the L key), **Fallbacks**, **Choices** (OR pills) and **Settings** (⚙ lines). All four start off.
-- **GitHub** (bottom right): a small grey GitHub mark links to the workflow's repository, its files and folders (`REPO_URL` in `sensei/scripts/build_workflow_graph.py`).
-- **Hints** (top right) list only Drag, Scroll and F; the other controls (hover, click, Esc, L, V) work as described here but aren't listed there. Loops are the places where the workflow goes back: drawn as curved **gold** arcs over the cards, with a label, and listed in a pinned card's panel.
-- **Rebuild** after editing the JSON: `python sensei/scripts/build_workflow_graph.py` (needs Pillow). The card images are bundled in `sensei/pipeline/graph-assets/` and embedded in the page by the build. Cards without a real image yet (Tripo through Marso, Marso retopology & UVs, Marso materials on the Tripo models, Retexture of a generated asset, Pilot, Set piece, Kit) show a text glyph until an environment produces one.
+Open [the workflow](workflow-graph.html) locally. The top switches preview the routes for direct Tripo, local files and scripted modelling. They never authorize a purchase or edit an environment.
 
-When the pipeline changes, update the JSON, rebuild the viewer, and keep this page and [PIPELINE.md](PIPELINE.md) consistent. New nodes go on a column grid (240 px apart in x); stacked alternatives need about 230 px between them in y so their OR pill sits in the gap.
+## Switchable cards
 
-## The AIs and tools (node colours)
+The advanced view links each setting to its phase. Read [settings](settings.md) and [generated intake](generated-intake.md) for the actual controls.
 
-| Dot colour | AI / tool | Role | Connection | Status |
-| --- | --- | --- | --- | --- |
-| Yellow | **You** (the user) | Idea; reviews the grey layout, the objects and the lit scene (and the reference image, only when the AI made or rendered it) | chat | — |
-| Orange | **AI agent** (orchestrator; legend key `claude`) | Writes the brief and manifest; makes every routing decision; checks images and results; owns lighting, camera and compositing until the lit-scene review | your coding agent | active |
-| Pink | **Marso** (optional, ⚙ `use_marso: auto`: used when the add-on is installed) | `generate_image` / `generate_scene_image` (concept images, prop references, swatches); the Marso library search before any generation; **3D generation**: *3D generation (Tripo through Marso)*, the default (Tripo H3.1 via `create_3d_asset` / batches), and *Backup 3D generator (Marso)* (Hunyuan 3D 3.1 Pro when Tripo doesn't answer, Meshy 7.1 when an asset calls for it); **retopology** (*Marso retopology & UVs*: the `retopology` command, clean triangles at small 10K / very simple 5K / medium 20K / large adaptive, piles medium, quads up to 10K only for assets that need editing; new clean UVs checked by `uv_islands.gate()`, folds repaired with `repair_folds()`; needs the plan feature `custom_polycount`, otherwise meshes are kept as delivered); PBR on every Tripo asset (`pbr_generate`, Tripo's own texture kept); Retexture and conditioned PBR; `image_material` | Marso Blender add-on (1.22.8) via the Blender MCP | active; batches (`batch_submit`), variants of one source one after another |
-| Purple | **Image AI** | Concept and prop reference images with Marso off (⚙ `use_marso: off`) | any image AI | untested |
-| Teal | **Other 3D generator** | With Marso off: a 3D generator the user has, used directly; with none, the objects are modelled | its own API | untested |
-| Blue | **Blender** (via the Blender MCP) | Everything inside Blender: scripted modelling, set pieces and kits, procedural shaders, intake, repair, dressing, lighting, rendering | Blender MCP, port 9876 (started on demand by `blender-marso-bootstrap`) | active |
-| Grey | **Unreal** (via the Unreal MCP) | Export and rebuild in Unreal | `unreal-mcp` skills for discovery and checks; builds as Unreal Python through remote execution (`sensei/scripts/unreal/ue_py.py`) | active |
-
-## Decisions inside the cards
-
-The graph has no decision diamonds: each decision is a step inside a card, and a "do it again" decision is a gold loop.
-
-| Card | Decision | Rule |
-| --- | --- | --- |
-| **List objects, pick a method** | Model vs generate, per asset type; material class per material; the Marso library first for anything to be generated | Judge how hard the shape is, not its category. Simple, precise, moving or repeated → model, including shapes spun from a profile and objects of simple jointed parts; fine airy organic forms and readable text → model; repeating structure → linked duplicates, a kit only when the user asks; set piece for one object of many repeated parts. Detail-dense moulded, soft or clutter → generate. Mixed objects → split. Fall back both ways. User override wins. Each material gets a class (transparent, translucent, emissive, metal, alpha card, text) whose rules apply in every phase. |
-| **Prop reference images** (loop *bad image → redo*) | Is each prop reference image usable? | One whole object (or one clutter pile), plain background, matches the reference image's era and wear. If not, regenerate the image (cheap) before any 3D. |
-| **Marso materials (Tripo models)** / **Marso Retexture** | How to texture a generated mesh | Tripo models: always Marso PBR after Marso retopology, Tripo's own texture kept in `textures/_source/<asset_id>/tripo/` and an `__tripo__orig__` material. Models from the backup generators: keep their own texture when it's good; Marso Retexture when it must match the environment's appearance brief. |
-| **Check generated models** → **Repair** (loop *regenerate (max 2)*) | After intake review (PBR + wireframe) | Broken part → repair in Blender (rebuild parts, keep UVs; masked fixes on delivered textures, and on a Tripo-route asset the base colour fixed and the PBR rerun). Unrepairable → regenerate, at most twice. OK → asset review. |
-| **The three material cards** (OR) | Material per object or surface, after the model approval | Modelled object → Marso Retexture (spindly many-part objects that fail its coverage check → tileable on a second real-scale UV layer). Flat structure and tileable surfaces with natural detail → Marso tileable material on real-scale UVs (`image_material`, `make_tileable`, then the seam check); large or distant → add a procedural breakup mask. Near-uniform material, exact pattern or variation → procedural shader. Material classes add their own rules on top. |
-
-## Switchable cards (⚙)
-
-Cards showing **⚙ setting_name** under their title behave according to [settings.md](settings.md), which can be overridden per environment in `brief.md`. **Pin a card** to see its settings: each row shows the setting's default and opens to a one-line plain explanation and its options. settings.md stays the ground truth for the defaults and option names; the plain wording is `settings_plain` in the JSON, and the build stops if a card's setting has no plain text or names an option settings.md doesn't have:
-
-| Card | Setting(s) |
+| Card | Settings |
 | --- | --- |
-| Reference image | `reference_source`, `image_generator`, `style` |
-| Existing Blender scene (OR) | `reference_source` (blender-scene: a render of an existing scene is the target and the scene is adopted) |
-| Kit-first: modular kit (OR, below Existing Blender scene) | `goal` (kit-first: images are guides, the kit is the product), `review_mode`, `library_reuse` |
-| The user reviews (the grey layout, the objects, the lit scene; the image only when the AI made or rendered it) | `review_mode` (stop and wait, or never-stop test mode that still sends renders); the asset review also `library_reuse` |
-| Base layout | `coverage` (reference-only: build what the reference shows and close the set plainly; reverse / full only on request), `small_glass` |
-| List objects, pick a method | `library_reuse`, `small_glass` |
-| Marso Library | `library_reuse` (the search itself follows `use_marso`) |
-| Prop reference images | `image_generator`, `batching` |
-| 3D generation (Tripo through Marso) / Backup 3D generator (Marso) | `generator_default`, `generated_poly`, `batching` |
-| Marso retopology & UVs | `poly_mode` |
-| Marso materials (Tripo models) / Marso Retexture (backup-generated models) | `generated_texture`; the Retexture also `interiors` |
-| Check generated models | `poly_mode`, `generated_poly`, `texture_tiers` |
-| Repair | `regen_limit` |
-| Marso Retexture (materials) | `modelled_material`, `texture_tiers`, `interiors` |
-| Marso tileable material | `surface_material`, `texture_tiers`, `tile_displacement` |
-| Hand-built materials | `modelled_material`, `surface_material`, `small_glass` |
-| Beyond the reference (optional, dashed) | `coverage` (runs only with reverse / full) |
+| Reference image | `reference_source`, `image_generator`, `style`, `provider` |
+| Existing Blender scene | `reference_source` |
+| Kit-first: modular kit | `goal`, `review_mode`, `library_reuse` |
+| Review: the image | `review_mode` |
+| Base layout | `coverage`, `small_glass` |
+| Plan asset routes | `library_reuse`, `small_glass`, `use_3d_generation` |
+| Review: the layout | `review_mode` |
+| Shared library | `provider`, `library_reuse` |
+| Prop references | `image_generator`, `batching`, `provider`, `use_3d_generation` |
+| Tripo generation | `generator_default`, `generated_poly`, `batching`, `provider`, `use_3d_generation` |
+| Local GLB | `generator_default`, `generated_poly`, `batching`, `provider`, `use_3d_generation` |
+| Check geometry | `poly_mode`, `provider`, `use_3d_generation` |
+| Tripo PBR | `generated_texture`, `provider`, `use_3d_generation` |
+| Local PBR check | `generated_texture`, `interiors`, `provider`, `use_3d_generation` |
+| Check generated models | `poly_mode`, `generated_poly`, `texture_tiers`, `use_3d_generation` |
+| Repair | `regen_limit`, `use_3d_generation` |
+| Scripted modelling | `use_3d_generation` |
+| Baked PBR | `modelled_material`, `texture_tiers`, `interiors`, `provider` |
+| Tileable materials | `surface_material`, `texture_tiers`, `tile_displacement`, `provider` |
+| Procedural materials | `modelled_material`, `surface_material`, `small_glass`, `provider` |
+| Review: the objects | `review_mode`, `library_reuse` |
 | Light like the reference | `backdrop`, `renderer` |
-| Compare with the reference | `review_image_format`, `review_plateau` (when a repeated review stops by itself) |
-| Final Blender render | `renderer`, `final_target` (unreal: no Blender final renders; Unreal is the final and Blender the source) |
-| Send to Unreal | `level_layout` (user: the level's arrangement is the user's and only assets go over), `ue_nanite` (all: Nanite on every mesh it can draw) |
-| Reference, prop images, Marso Library, the generation cards, Marso retopology, Marso PBR, Retexture, tileable material, route, modelling, intake, repair | `use_marso`, `use_3d_generation` (the Tools toggles) |
+| Compare with the reference | `review_image_format`, `review_plateau` |
+| Review: the lit scene | `review_mode` |
+| Final Blender render | `renderer`, `final_target` |
+| Send to Unreal | `level_layout`, `ue_nanite` |
+| Beyond the reference | `coverage` |
 
-When a new switchable choice is added, put it in `settings.md`, add its name to the card's `settings` list in the JSON and a row to this table, and rebuild the viewer. The build checks both ways: it stops if a card names a setting settings.md doesn't have, if a setting in settings.md is on no card, or if a card's setting is missing from this table. A setting kept off the graph on purpose goes in the JSON's `settings_off_graph` with a reason; today that is only `asset_zoo`. The *Settings that tune it* variation makes every card with a setting glow.
+## Rebuild
 
-## Batching
-
-Pink cards run as **batches**: all concept images, all prop reference images for a phase, all 3D jobs, all retextures. Through the Marso add-on they go in as the skills' batch commands (`batch_submit`; Retextures of different sources in one batch from 1.22.0; variants of one source one after another). The AI keeps modelling meanwhile.
-
-## Paths through the graph
-
-- **Start:** idea → brief (folder and settings; described once the reference is chosen) → reference image → reference camera when it's a picture you bring (used as is); a generated image goes through the reference review first (dashed path) → reference camera → base layout (lined up through the camera, loop *line up*) → decompose & route.
-- **Existing Blender scene** (`reference_source: blender-scene`): brief → existing Blender scene (working copy, reference render from the chosen camera, inventory) → reference review (you check the render and the camera) → reference camera → the later phases as audit and repair; only missing, failed or replaced assets take the asset paths below; 9 matches Unreal to the Blender render.
-- **Kit-first** (`goal: kit-first`): brief → Kit-first card, which holds the whole mode as steps (guide images → contract and backlog → per round: masters, the example assembled in clay and lit, UVs and look, publish) and loops on itself for the next round. It doesn't join the reference path: nothing is matched.
-- **Every asset:** 2 → 2b proxy blockout → **layout review** (you check the grey layout from the reference camera; loop *feedback* back to the blockout) → 3 pilot (one modelled and one generated asset end to end) → the asset paths below. With Marso on, an asset routed to generate goes to the Marso Library card first; a fitting library asset goes straight to intake.
-- **Modelled asset:** 4a model, or set piece (a kit only on the user's request) → asset review (= model approval) → 5 material (Marso Retexture | Marso tileable material | procedural) → 7 dress.
-- **Generated asset (default):** 3 pilot → Marso Library (miss) → 4b reference image (loop *bad image → redo*) → 4c Tripo through Marso → Marso retopology & UVs (clean mesh, clean UVs, `uv_islands.gate()`) → Marso PBR (Tripo's texture kept) → 4d intake (incl. raw-vs-final check) → 4e repair (loop *regenerate (max 2)*) → asset review.
-- **Generated asset, backup generator:** when Tripo doesn't answer or an asset suits another model: 4c Hunyuan (or Meshy 7.1) through Marso, mesh kept as delivered → texture (keep own | Marso Retexture) → 4d intake → …
-- **After the asset review:** 7 dress (compared with the reference, per-object check, manifest reconciliation, review pass) → (7b beyond the reference, only on request) → 8 light to the reference → compare reference vs scene, looping back until it matches or stops improving → **lit-scene review** (feedback back to dressing or lighting) → Blender renders → 9 UE5 export & lighting (one card: export, recreate the camera, rebuild lighting from the Blender setup, match the final Blender render).
+Run `python sensei/scripts/build_workflow_graph.py` after editing either graph JSON file.

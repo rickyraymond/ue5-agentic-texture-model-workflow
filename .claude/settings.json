@@ -11,7 +11,7 @@
               "-ExecutionPolicy",
               "Bypass",
               "-File",
-              "${CLAUDE_PROJECT_DIR}/.claude/skills/blender-marso-bootstrap/scripts/start_blender.ps1",
+              "${CLAUDE_PROJECT_DIR}/.claude/skills/blender-bootstrap/scripts/start_blender.ps1",
               "-StatusOnly"
             ],
             "timeout": 15,

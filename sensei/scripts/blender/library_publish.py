@@ -101,6 +101,10 @@ def publish(root, lib_id, category, entry, project_root, thumb_src=None, thumb_b
     index_path = os.path.join(project_root, "library", "index.json")
     index = json.load(open(index_path, encoding="utf-8")) if os.path.exists(index_path) else []
     e = dict(entry)
+    provenance = {o["seia_job"]: json.loads(o["seia_provenance"]) for o in objs
+                  if o.get("seia_job") and o.get("seia_provenance")}
+    if provenance:
+        e["provenance"] = list(provenance.values())
     e.update({"id": lib_id, "category": category, "tris": tris,
               "materials": sorted(m.name for m in mats),
               "path": f"{category}/{lib_id}/{lib_id}.blend"})
@@ -110,12 +114,12 @@ def publish(root, lib_id, category, entry, project_root, thumb_src=None, thumb_b
     return {"id": lib_id, "blend": path, "textures": copied, "tris": tris}
 
 
-def publish_kit(kit_id, entry, project_root, masters="10_Kit_Masters", kit_text="Marso Kit", thumb_src=None,
+def publish_kit(kit_id, entry, project_root, masters="10_Kit_Masters", kit_text="Seia Kit", thumb_src=None,
                 library_root=None):
     """Publish a whole modular kit as one library entry (library/README.md, "Kits").
 
     Writes every component of the masters collection, with its connector empties, materials, images and the
-    `Marso Kit` contract text, to library/kits/<kit_id>/<kit_id>.blend, mirrors the contract to kit.md beside it, and
+    `Seia Kit` contract text, to library/kits/<kit_id>/<kit_id>.blend, mirrors the contract to kit.md beside it, and
     adds an index entry of type "kit" that lists each component with its dimensions, triangles and connectors.
     A kit stays together: its parts are only useful with the contract that says how they join.
 

@@ -1,6 +1,6 @@
 # Scene dressing (project addition)
 
-The Marso skills cover kit composition (`marso-blender-compose`) and placing assets from a plan (`marso-blender-place-scene`: scale, support, unresolved placeholders; its rules win where it applies). This phase adds what they don't: it turns the base layout into a believable place that **matches the reference image's layout and density**.
+Assemble kits using their documented connectors and validate placement after each pass.
 
 ## Order
 
@@ -14,7 +14,7 @@ Large assets first, then smaller ones, building up to the finished layout.
 
 ## Rules
 
-- **Dressing props are assets too**: a master modelled during dressing (tableware, shelf stock, mantel pieces) goes through `marso-blender-asset` on a poly path for its closest view and gets a Marso Retexture, like a phase-4 asset. No script-built spun shapes with flat colours; `material_class_check` fails `flat_prop` on them.
+- Review dressing props as assets. Check scale, texture quality, origin and collision before making duplicates.
 
 - Use linked duplicates (shared mesh data) for repeated assets; isolate data only for a deliberate variation.
 - Everything placed goes in `50_Dressing`, organised in sub-collections by area (`50_Dressing/area_a`, …).

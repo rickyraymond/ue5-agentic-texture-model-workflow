@@ -337,7 +337,7 @@ def _chain(socket):
             src_is_a = src.identifier == a_s.identifier
             if fac_in.is_linked and n.name.startswith("Breakup_Mix") and n.blend_type == "MULTIPLY" \
                     and fac_in.links[0].from_node.type == "MATH":
-                # Marso tileable breakup (world-position noise -> Map Range 0..1 -> x strength) as a multiply over
+                # tileable breakup (world-position noise -> Map Range 0..1 -> x strength) as a multiply over
                 # the tile. Folded to its mean (mask mean 0.5) so the tile stays a tiling texture in Unreal; the lost
                 # breakup is a logged engine difference
                 st = fac_in.links[0].from_node
@@ -539,7 +539,7 @@ def material_entry(mat, ue_name):
                 if t:
                     p["normal_tex"] = t
                     p["normal_strength"] = round(n2.inputs["Strength"].default_value, 4)
-    # height map (Marso tileable displacement): carried to Unreal even when Blender leaves it unwired
+    # height map (tileable displacement): carried to Unreal even when Blender leaves it unwired
     # (settings.md `tile_displacement`, default unreal-only; sensei/scripts/blender/tile_displacement.py)
     td = str(bpy.context.scene.get("tile_displacement") or "unreal-only")
     dn = next((n for n in nt.nodes if n.type == "DISPLACEMENT" and n.inputs["Height"].is_linked), None)

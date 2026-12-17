@@ -44,7 +44,7 @@ without placing it, `helper` / `cycles_only` / `helper_linking` mark Cycles-only
 | `bake_ue.py`, `bake_job.py` | Blender (job: headless, resumable) | Bakes what Unreal can't rebuild from parameters into `export/ue/bakes.json` (never reorder that file) |
 | `nearclip_job.py` | Blender, headless | Objects cut by `cam_reference`'s clip start → `export/ue/nearclip.json` |
 | `render.py` | shell | Headless Blender render or reference comparison of the newest `.blend` |
-| `ue/build_assets.py <step>` | Unreal | Textures, meshes (Nanite deferred), `finish_builds`, versioned parents, material instances (Marso parents where they fit, decals under one master switch), slots, `object_materials`, `sync <meshes>`, pilot, `zoo` |
+| `ue/build_assets.py <step>` | Unreal | Textures, meshes (Nanite deferred), `finish_builds`, versioned parents, material instances (shared M_RS_* parents, decals under one master switch), slots, `object_materials`, `sync <meshes>`, pilot, `zoo` |
 | `ue/build_level.py [all\|lights\|pilot]` | Unreal | The level from the manifest: actors, lights, sky, fog, cameras, post process; keeps the user's hand edits |
 | `ue/level_guard.py` | Unreal | Stops the level scripts unless exactly the main level is open; `level_layout: user` gate |
 | `ue/replace_actors.py <old> <new>` | Unreal | Swaps a few builder actors for new asset types without a rebuild |

@@ -51,7 +51,11 @@ CLAUDE_LIGHT = ("This project uses the Sensei Environment Workflow (`sensei/`). 
 AGENTS_POINTER = ("This project uses the Sensei Environment Workflow (`sensei/`). Before any environment, Blender or "
                   "Unreal work, read `sensei/WORKFLOW.md` and follow it; where it conflicts with this project's own "
                   "rules in this file, this project's rules win.")
-GITIGNORE = """# Blender backups and autosaves
+GITIGNORE = """# Private Seia state and raw downloads
+.seia/
+environments/*/generated/
+tripo-out/
+# Blender backups and autosaves
 *.blend1
 *.blend2
 *.blend@
@@ -209,7 +213,7 @@ def main(argv=None):
     ins = Installer(dst, a.dry_run)
     ins.tree(SRC / "sensei", "sensei", skip_top=SKIP_SENSEI)
     ins.copy(SRC / "LICENSE", "sensei/LICENSE")
-    ins.tree(SRC / ".claude" / "skills" / "blender-marso-bootstrap", ".claude/skills/blender-marso-bootstrap")
+    ins.tree(SRC / ".claude" / "skills" / "blender-bootstrap", ".claude/skills/blender-bootstrap")
     ins.copy(SRC / ".claude" / "blender-bootstrap.json", ".claude/blender-bootstrap.json")
     for rel in ("environments/README.md", "library/README.md", "library/index.json"):
         ins.copy(SRC / rel, rel)

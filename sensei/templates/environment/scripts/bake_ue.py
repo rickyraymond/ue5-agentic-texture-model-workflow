@@ -5,7 +5,7 @@ through bake_job.py on a snapshot.
 Which materials: those whose Base Color / Roughness / Metallic / Transmission is driven by procedural nodes
 (noise, Voronoi, AO, object-coordinate masks, two-input mixes) that export_ue.material_entry flags as
 `procedural` or `approximated`. Baked per (mesh, material) pair, because a material shared by several meshes
-bakes differently on each (object-space noise, different UVs). A Marso tileable's breakup mask is folded to its mean
+bakes differently on each (object-space noise, different UVs). A tileable's breakup mask is folded to its mean
 by the exporter, not flagged, so tiles stay real-scale tiling textures.
 
 What: base colour, roughness, metallic and transmission as EMIT bakes of whatever feeds the BSDF input (the
@@ -15,7 +15,7 @@ tangents don't matter. Images: textures/_baked/<material>__<mesh>__<channel>.png
 for the rest; 2K for objects over 1 m, 1K over 15 cm, else 512.
 
 Where (UVs): the mesh's first UV layer when every image in the material already samples it (generated and
-Marso-UV'd assets); otherwise a new `UE_bake` layer from Smart UV Project (structural objects with box-projected
+atlas-mapped assets); otherwise a new `UE_bake` layer from Smart UV Project (structural objects with box-projected
 or object-space textures, meshes without UVs). Only UV layers and temporary nodes are added; the Blender
 render is unchanged. Results go to export/ue/bakes.json, which ue/build_assets.py reads (never reorder it: bake
 variants are numbered by their position in it).

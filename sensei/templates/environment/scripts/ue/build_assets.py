@@ -7,7 +7,7 @@ content root (default /Game/<EnvId>): Textures/, Meshes/, Materials/ (parents), 
 
 Steps (each re-runnable; assets are replaced or updated in place):
   textures <start> <count>   import the maps the materials use, by kind: colour (sRGB), data (linear masks:
-                             roughness, metallic, alpha, packed channels), normal (flip green: Blender/glTF/Marso
+                             roughness, metallic, alpha, packed channels), normal (flip green: Blender/glTF
                              write OpenGL normals). In-engine size capped at 2K (HERO_TEX: 4K); sources stay full size.
   meshes <start> <count> [defer]
                              import export/ue/meshes/SM_*.fbx (legacy FBX importer so the options apply; parts
@@ -19,8 +19,7 @@ Steps (each re-runnable; assets are replaced or updated in place):
                              current; when rebuilt, instances + assign are redone automatically. `stamp` tags
                              parents already built from the same code without rebuilding.
   instances                  one Material Instance per Blender material (manifest materials), plus bake variants
-                             (`<MI>__B###`); parent per marso_route(): Marso's M_Marso_Base(_Displaced) for plain
-                             PBR, the M_RS_* parents for the rest; decals under one master switch (see _ensure_decal)
+                             (`<MI>__B###`); shared M_RS_* parents, decals under one master switch (see _ensure_decal)
   assign                     material instances onto the mesh slots by (sanitised) Blender material name
   object_materials           component overrides for instances whose object carries other materials than their mesh
   sync <mesh,mesh,...>       partial sync of a few changed meshes (after export_ue.update_assets / add_assets in
@@ -62,7 +61,7 @@ def _module(name, path):
 
 cfg = _module("env_config", os.path.join(ENV, "scripts", "env_config.py"))
 level_guard = cfg.module("level_guard", os.path.join(HERE, "level_guard.py"))
-sys.path.insert(0, os.path.join(PROJECT, "scripts", "unreal"))
+sys.path.insert(0, os.path.join(PROJECT, "sensei", "scripts", "unreal"))
 import rs_parents  # noqa: E402
 importlib.reload(rs_parents)   # Unreal's Python keeps modules between runs
 import user_edits  # noqa: E402  (material instances and level actors the user edited keep the user's values)
@@ -305,7 +304,7 @@ def step_meshes(start, count, only=None, defer=False):
         sd.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
         sd.set_editor_property("remove_degenerates", False)
         # vertex colours come over as painted in Blender (materials that read them, such as wind, need them as they
-        # are); the M_RS_* and Marso parents don't read them, so they are harmless elsewhere
+        # are); the M_RS_* parents don't read them, so they are harmless elsewhere
         sd.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
         sd.set_editor_property("build_nanite", wants_nanite(m, trans) and not defer)
         task = unreal.AssetImportTask()
@@ -324,6 +323,14 @@ def step_meshes(start, count, only=None, defer=False):
         _full_fallback([m["name"] for m in items if m["name"] not in bad])
 
 
+def nanite_triangles(sm):
+    """Read the saved asset registry count when the UE Python binding is unavailable."""
+    if hasattr(sm, "get_num_nanite_triangles"):
+        return sm.get_num_nanite_triangles()
+    data = unreal.EditorAssetLibrary.find_asset_data(sm.get_path_name())
+    return int(data.get_tag_value("NaniteTriangles") or 0)
+
+
 def step_finish_builds(only=None):
     """Turn Nanite on, in one pass, for every mesh that wants it (after a deferred import). Meshes that must stay
     classic (nearclip.json objects when near_clip is on) are left alone. Distance fields are a project setting:
@@ -337,6 +344,8 @@ def step_finish_builds(only=None):
         keep_off = {i["mesh"] for i in MAN["instances"] if i["blender"] in objs}
     changed = 0
     SMS_ = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    if SMS_ is None:
+        raise RuntimeError("Nanite needs the Static Mesh Editor subsystem. Run in the full editor, not a commandlet.")
     for m in MAN["meshes"]:
         if only is not None and m["name"] not in only:
             continue
@@ -347,7 +356,7 @@ def step_finish_builds(only=None):
         ns = SMS_.get_nanite_settings(sm)
         # a flag set through set_editor_property doesn't build Nanite data: the mesh then draws as a classic mesh
         # and never tessellates; apply_changes builds it
-        stale = want and ns.enabled and sm.get_num_nanite_triangles() == 0
+        stale = want and ns.enabled and nanite_triangles(sm) == 0
         if ns.enabled != want or stale:
             ns.enabled = want
             SMS_.set_nanite_settings(sm, ns, apply_changes=True)
@@ -425,49 +434,6 @@ def step_parents(force=False, stamp=False):
 
 
 # ---- material instances -----------------------------------------------------------------------------------------
-# Marso where it fits: plain PBR goes on the Marso plugin's own masters; the M_RS_* parents keep what Marso's can't do
-# (tiling/offset, colour remaps, emissive, glass, masked, object-space bakes, displacement deeper than Marso's fixed
-# +/-1 cm). marso_route() decides per material and writes the reason to export/ue/material_routes.json.
-MARSO = {"marso_base": "/Marso/Materials/M_Marso_Base", "marso_disp": "/Marso/Materials/M_Marso_Base_Displaced"}
-MARSO_DISP_DEPTH_CM, MARSO_DISP_MID = 2.0, 0.5       # M_Marso_Base_Displaced: magnitude 2 cm, centre 0.5, fixed
-
-
-def _pure(t):
-    if not isinstance(t, dict) or t.get("uv_index") or t.get("hsv") or t.get("unsupported") or t.get("breakup"):
-        return False
-    if t.get("channel", "Color") not in ("Color", "R"):
-        return False
-    if any(abs(x - 1.0) > 1e-3 for x in t.get("mul", [1, 1, 1])) or any(abs(x) > 1e-3 for x in t.get("add", [0, 0, 0])):
-        return False
-    mp = t.get("mapping") or {}
-    if any(abs(x - 1.0) > 1e-3 for x in mp.get("tiling", [1, 1])) or any(abs(x) > 1e-3 for x in mp.get("offset", [0, 0])):
-        return False
-    return True
-
-
-def marso_route(m, bake=None):
-    """'marso_base', 'marso_disp' or None (keep the M_RS_* parent), with the reason."""
-    p = m.get("params", {})
-    if m.get("kind") != "opaque":
-        return None, f"kind {m.get('kind')}"
-    if bake:
-        return None, "baked maps"
-    if p.get("emissive_on"):
-        return None, "emissive"
-    for k in ("base_tex", "normal_tex", "rough_tex", "metal_tex"):
-        if not _pure(p.get(k)):
-            return None, f"{k} missing or not a plain map (tiling, remap or channel)"
-    if abs(p.get("normal_strength", 1.0) - 1.0) > 0.05:
-        return None, "normal strength"
-    if p.get("disp_tex"):
-        if not _pure(p["disp_tex"]):
-            return None, "height map tiled or remapped"
-        if abs(p.get("disp_depth_cm", 0) - MARSO_DISP_DEPTH_CM) > 0.25 or abs(p.get("disp_mid", 0.5) - MARSO_DISP_MID) > 0.05:
-            return None, f"displacement {p.get('disp_depth_cm')} cm / mid {p.get('disp_mid')} outside Marso's fixed 2 cm / 0.5"
-        return "marso_disp", "plain PBR + height within Marso's range"
-    return "marso_base", "plain PBR"
-
-
 PARENT = {"opaque": "M_RS_Opaque", "constant_fallback": "M_RS_Opaque", "emissive": "M_RS_Opaque",
           "masked": "M_RS_Masked", "glass": "M_RS_Glass", "translucent": "M_RS_Glass", "paper": "M_RS_Paper",
           "decal": "M_RS_Decal", "opaque_disp": rs_parents.DISP_NAME}
@@ -666,7 +632,6 @@ def _step_instances(only_materials=None):
     _ensure_decal()
     parents = {k: (unreal.load_asset(f"{ROOT}/Materials/{v}") if EAL.does_asset_exist(f"{ROOT}/Materials/{v}")
                    else None) for k, v in PARENT.items()}
-    parents.update({k: unreal.load_asset(v) for k, v in MARSO.items()})
     routes = {}
     S = MEL.set_material_instance_scalar_parameter_value
     V = lambda mi, n, c: MEL.set_material_instance_vector_parameter_value(mi, n, _lin(c))
@@ -707,26 +672,10 @@ def _step_instances(only_materials=None):
             EAL.save_loaded_asset(mi)
             return mi
         disp = (k == "opaque" and not bake and isinstance(p.get("disp_tex"), dict) and parents.get("opaque_disp"))
-        route, why = marso_route(m, bake)
-        routes[name] = (route or "rs", why)
-        if route and parents.get(route):
-            mi = make_mi(name, parents[route])
-            T(mi, "BaseColor", p["base_tex"])
-            T(mi, "Normal", p["normal_tex"])
-            T(mi, "Roughness", p["rough_tex"])
-            T(mi, "Metallic", p["metal_tex"])
-            SW(mi, "UseORM", False)
-            V(mi, "BaseColorTint", (1, 1, 1))
-            S(mi, "RoughnessScale", 1.0)
-            S(mi, "MetallicScale", 1.0)
-            if isinstance(p.get("specular"), (int, float)):
-                S(mi, "Specular", max(0.0, min(1.0, p["specular"])))
-            if route == "marso_disp":
-                T(mi, "Height", p["disp_tex"])
-            MEL.update_material_instance(mi)
-            _two_sided(mi, m)
-            EAL.save_loaded_asset(mi)
-            return mi
+        parent_kind = "opaque_disp" if disp else k
+        if not parents.get(parent_kind):
+            raise RuntimeError(f"{name}: missing UE parent for {parent_kind}, run parents first")
+        routes[name] = (PARENT[parent_kind], "per-object bake" if bake else parent_kind)
         mi = make_mi(name, parents["opaque_disp"] if disp else parents[k])
         uv_done = False
         if k == "emissive":
@@ -768,7 +717,7 @@ def _step_instances(only_materials=None):
                 if not uv_done:
                     _uv(mi, p["normal_tex"])
             if disp:
-                # Marso height map: same UV layer and tiling as the other maps (one UV chain in the parent)
+                # Tile height map: same UV layer and tiling as the other maps (one UV chain in the parent)
                 T(mi, "DispTex", p["disp_tex"])
                 S(mi, "DispDepth", p.get("disp_depth_cm", 2.0))
                 S(mi, "DispMid", p.get("disp_mid", 0.5))

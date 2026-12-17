@@ -22,7 +22,7 @@ from urllib.parse import unquote
 
 SENSEI = Path(__file__).resolve().parent.parent  # <project>/sensei: the workflow
 ROOT = SENSEI.parent  # the project: environments/, library/, .claude/
-SKIP_DIRS = {".git", "__pycache__"}
+SKIP_DIRS = {".git", "__pycache__", ".seia"}
 TEXT_EXT = {".md", ".py", ".json", ".html", ".sh", ".ps1", ".txt", ".toml", ".yml", ".yaml", ".cfg", ".ini", ""}
 TEXT_NAMES = {".gitignore", ".gitattributes", ".ignore", "LICENSE"}
 

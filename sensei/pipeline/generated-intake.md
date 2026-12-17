@@ -1,56 +1,66 @@
 # Generated-asset intake
 
-For anything produced by generative 3D through Marso (Tripo H3.1/P2, Hunyuan, Meshy), and the Marso Retopology that gives it clean topology and clean UVs. Follows the `marso` skill's generative-3d reference; this file adds the environment-specific cleanup.
-
 ## Before generating
 
-- **Library first.** The project `library/` (⚙ `library_reuse`) and, with ⚙ `use_marso: on`, the Marso library (`marso-library`) are searched before any prop image or 3D job. A Marso library asset that fits is imported and goes through *After import* below like a generated one, marked `marso-library` in the manifest with its asset ID.
-- **Without Marso** (⚙ `use_marso: off`): prop images come from any image AI, the generator is one the user names and has access to (Tripo and retopology run through Marso), otherwise the asset is modelled; the mesh is kept as delivered with its own texture (steps 7 and 9 skip retopology and `pbr_generate`). [Steps](PIPELINE.md#tool-toggles--use_marso-use_3d_generation).
-- One object per job. The source is a clean single-object product image saved at `refs/props/<asset-id>.png`: white or very light grey background (see the background rule below), whole object in frame, soft even light, three-quarter view, matching the reference image's era and wear. A **clutter pile counts as one object** (junk spill, cable tangle, snack pile). A scene photo needs an object extracted first.
-- **Background rule (the generator bakes the photo's light into the texture):** a dark backdrop leaves dark rim shading and bounce in the albedo, so the object reads darker or dirtier in the scene.
-  - Default: **white or very light neutral grey** seamless background, soft even light, no hard shadows. Prompt: "plain white seamless studio background, soft even diffuse light, no hard shadows".
-  - White or very light objects (any near-white surface): **mid neutral grey** so the silhouette separates. Never black.
-  - Never black, dark or coloured backgrounds; they darken or tint the texture.
-  - **Check before 3D:** if the background came back dark or coloured, or there's strong spill or shading on the object, regenerate the image (cheap). Marso's generator often ignores the background instruction; after two tries, accept a dark background only if the object's own colours aren't darkened, and note it.
-- Generate that image with Marso `generate_image` and inspect it before reconstruction. Fixing a bad image is cheaper than fixing a bad mesh.
-- Pick the generator from the **live** catalogue (`generate_state`, `create_3d_asset` schema). Respect user preference; otherwise use the default (⚙ `generator_default: auto`): the **Tripo route through Marso** (Tripo H3.1 → Marso Retopology → Marso PBR), with **Hunyuan 3D 3.1 Pro** through Marso when Tripo doesn't answer, unless the asset type has evidence for another. When Meshy is used, always Meshy 7.1.
-- **Polygon option by the prop's size** (⚙ `generated_poly`). Work out the size class from the manifest's target dimensions before submitting: **small** (largest side up to 0.5 m), **medium** (0.5 to 1.5 m), **large** (above 1.5 m). Small and medium props are submitted at the **lowest polygon option the chosen model offers** in the live catalogue (40K on Tripo H3.1 and Hunyuan 3D 3.1 Pro when this was written). 100K or more only for a hero prop whose shape needs it: write the reason in the manifest and pass it to the intake as `hero_reason` with `tri_budget`. Large props (over 1.5 m) aim at the lowest option too and go higher only when the prop is a major element of the scene and its shape needs it, with the reason in the manifest. Pass that reason as `hero_reason` with `tri_budget`, as for a hero prop. With ⚙ `poly_mode: marso-retopo` the working mesh's count comes from the retopology target instead (step 7), and the generation option only sets how much detail retopology starts from. **Tripo P2** (500 to 50,000 faces, untested here) is piloted on one small prop first; if shape and texture hold, it becomes the default for small props (5K or less for small, 20K or less for medium). A single simple prop (an apple, a bottle) is modelled, not generated; leaves are agent-built cards.
-- Generated meshes come back **unscaled, with moving parts fused**. If something needs to open, use the model or hybrid-bake route instead.
-- Confirm the Studio project is the environment's project before submitting.
-- Submit the Marso batch (the `marso-generate` route: one `batch_submit`), record the job and item IDs in `manifest.md`, return control and check status in later calls. On a timeout, check the job's status before anything else; add-on 1.22.1 and later resends an unanswered submit under the same idempotency key (no double charge), so a manual resubmit is only for a run Marso reports as never started.
+Use Python 3.11+ with Pillow. Run from the root of the checkout or installed project. A single checkout shares the cache across all three games. Each environment ID has its own lifetime credit budget and one target project. Keep IDs unique across games.
+
+```powershell
+python sensei/scripts/seia.py init greenhouse --project cultivar2095
+python sensei/scripts/seia.py init courtyard --project superbound-academy
+python sensei/scripts/seia.py init night_market --project blackline
+python sensei/scripts/seia.py plan greenhouse --asset valve_v01 --prompt "worn brass greenhouse pressure valve"
+python sensei/scripts/seia.py cost greenhouse
+```
+
+The template creates a zero-credit cap. In the environment's `seia.json`, choose the provider, set the approved budget in whole Tripo credits, and record the source, applicable license terms and review status. For references, include the input owner and permission evidence. Keep commercial clearance pending until verified. License metadata documents the review and grants no rights.
+
+- **tripo** accepts one prompt or one local PNG, JPEG or WebP. The CLI chooses the model when model is auto. Set face_limit to 10000 or 20000 for a lighter prop and inspect the actual model in the plan. The default is 40000. Explicit aliases are listed in [settings](settings.md). One paid operation produces a textured GLB. No extra conversion is purchased.
+- **local** accepts an existing self-contained GLB. Replace the default source and terms with the actual author and license before intake. This also works offline.
+- **Scripted modelling** uses Blender for reusable structural parts and exact mechanisms. Apply approved maps or bake procedural masks locally. Use seam-tested tileable textures for large surfaces. Native Tripo PBR covers generated models. It does not reproduce proprietary tile synthesis or mesh repainting.
+
+Check the shared library first. Use an isolated, uncropped prop reference with neutral light if available. For image input replace the prompt option with `--image environments/greenhouse/refs/props/valve.png`. Use only files the user chose to send. Inspect the plan, including pending uploads, alias, dated model, steps, parameters, warnings, output location and estimated credits. Show these to the user. Wait for explicit approval before any paid run. A positive budget alone never authorizes a purchase.
+
+```powershell
+python sensei/scripts/seia.py run greenhouse --asset valve_v01 --prompt "worn brass greenhouse pressure valve" --approve <reviewed-plan-hash>
+python sensei/scripts/seia.py validate environments/greenhouse/generated/valve_v01/model.glb
+```
+
+Use the approval value from the latest plan. It binds the inputs and cost to that plan. It is a change detector, not authentication. For local imports plan and run with `--glb path/to/file.glb`. Use a fresh versioned asset ID to protect earlier results. Identical requests with matching license metadata reuse a hash-checked GLB. Reusing an asset never grants permission to distribute it in another game.
+
+## Spending and recovery
+
+The local ledger in `.seia/ledger.json` reserves the estimated credits before calling the CLI. The rate table in seia.py covers standard single-candidate PBR jobs for the pinned CLI. Check pricing before authorizing work and update RATES when necessary. Unknown versions fail closed. A provider price change can exceed an estimate. This is a local submission limit, not a provider-side billing guarantee. Independent checkouts and jobs outside Seia have separate accounting.
+
+Actual credits come from the final CLI receipt. Even an asset rejected by validation can be billed. If an operation times out, check Tripo history and usage before trying again. Do not resubmit an uncertain task. Use the job ID from `cost` to reconcile a pending charge only after confirming that the process has exited and verifying the amount. Include a support or task reference as evidence.
+
+```powershell
+python sensei/scripts/seia.py reconcile greenhouse --job <job-id> --credits <verified-amount> --evidence <task-reference>
+```
+
+Recover any completed GLB using the original task and import it through local with the original receipt linked. Reconciliation updates the accounting only. If interrupted while writing the ledger, verify no jobs are running before removing a stale empty `.seia/lock` directory. Back up the private ledger, cache and generated folders together. They are ignored by Git. Never put keys, signed download links or private account details in the library.
 
 ## After import
 
-1. Move the raw import to `30_Generated_source` and hide it. Never edit it.
-2. Duplicate to `30_Generated` as `<env>_gen_<name>_v01`.
-3. **Scale:** set real dimensions from the brief (measure the longest meaningful axis, scale uniformly). Apply scale.
-4. **Orientation:** upright, front facing −Y unless the brief says otherwise. Apply rotation.
-5. **Origin:** bottom-centre contact point (where it sits on the floor/wall).
-6. **Clean by deletion only:** delete loose fragments and floating bits, check for thin surfaces and holes on unseen sides. **Never weld (merge by distance), decimate or recalculate normals on a generated mesh**: the import carries the generator's own shading normals, and welding or decimating scrambles them and swirls the texture. Moving, rotating and scaling the mesh is safe.
-7. **Topology and texture tier (⚙ `poly_mode`, `texture_tiers`):** **keep the generated mesh as delivered**. Keep the original in `_source`.
-   - **Marso Retopology (⚙ `poly_mode: marso-retopo`, the default with Marso on): clean topology and clean UVs.** Run `retopology` on the **untouched raw generation** (so Marso wires it from its Studio node, nothing uploaded), `topology: "triangles"`, `bake: true`, `name` = the working copy's name. `face_limit` comes from the size class: **small 10K** (5K only for very simple shapes), **medium 20K**, **large `adaptive: true`**; composite piles take medium (in the intake `tri_budget=20000, hero_reason="composite pile"`). `quads` (at most 10K faces, an FBX) only for an asset that will be edited, subdivided or rigged. The result comes in beside the raw at the same size: it **replaces** steps 2 to 7's duplicate as the working copy (move it to `30_Generated`, then do steps 3 to 6 on it). It's the only allowed way to get a lighter mesh. Pass `route="marso-retopo"` to `intake()` so `over_budget` checks against these targets; if a working copy is over, run retopology again at a lower `face_limit` (no new generation). A triangle count lands near the target, not on it. The bake carries only the colour and a normal map onto the new UVs, so check close-ups, and run step 9's `pbr_generate`. One retopology runs at a time: queue them and keep working. Without the plan feature `custom_polycount` (`retopology_state` says), fall back to `as-delivered` and say so once. With ⚙ `poly_mode: as-delivered` there's no retopology: keep the generation at its `generated_poly` option.
-   - **No reduction in Blender, no reduce-and-bake**, whatever the generator. Meshes kept as delivered (Hunyuan returned about 500K faces in one test) go to Unreal as Nanite.
-   - **The count is checked against the prop's size, not changed:** the intake report carries `size_class`, `tri_ceiling` and `over_budget`. An over-budget prop is **generated again at a lower polygon option** (within the two-regeneration limit; then switch route or flag it), never decimated. `generated_intake.budget_report()` lists every working copy; one tagged `poly_exempt` (with the reason) is listed but not flagged, which is how a prop generated before the size rule applied is kept unless the user asks for it to be redone.
-   - Assign the texture tier from its viewing distance and save the maps at that size (resizing an image is safe; it doesn't touch the mesh).
-8. **Raw-vs-final check:** `asset_review.raw_vs_final(raw, working_copy, asset_id)` renders the untouched raw import and the working copy the same way, raw above final, into `renders/review/asset_<id>_raw_vs_final.png`. Look at it close up, not only at review distance. Run it after step 7 and again after any later change to the asset (Retexture, repairs). With Marso Retopology the "raw" is the untouched generation and the final is the retopologised working copy, so the sheet shows what retopology and the bake changed. Turn the raw the same way as the working copy first, as an object transform only, or the views compare different sides. Add a close-up of the finest detail (knots, handles, thin strands), because the sheet's 480 px tiles hide re-bake faults. Look for anything the processing lost or changed: torn or smeared texture, lost speckles or labels, a softer silhouette, shifted proportions. The reference comparison can't show these, because the asset is small in that view. A difference you didn't intend is a fault of the processing, not of the generator: fix the processing, and don't log it against the generator.
-9. **Materials:** **retopologised meshes:** run Marso `pbr_generate` (per `marso-blender-texture`: keep the existing look, all assets in one call) on the working copies. First copy the raw generation's maps (Tripo's own texture on the Tripo route) to `textures/_source/<asset_id>/tripo/` (`.../<generator>/` for others) and keep that material as `<asset>__tripo__orig__v01` with a fake user. Never overwrite or delete those. **Check the new UVs before PBR:** `uv_islands.gate()` on the working copy; Marso refuses folded faces, so if islands fold, run `uv_islands.repair_folds()` (it keeps the retopology's islands and re-unwraps only the ones that fold), bake the colour across, and gate again before the submit. **Per-face UVs are never acceptable:** never lower Smart UV's angle until nothing overlaps or cut faces out one by one. The intake report's `uv_islands` must show `fragmented: false` and `overlapping: false`. Otherwise: confirm maps are connected and images packed or saved. If the look doesn't match the environment, Retexture via `marso-blender-texture` rather than regenerating the shape.
-10. **Contact:** where it touches the ground or walls, check it sits flush (no floating, no deep interpenetration).
-11. **Review as PBR and as wireframe**, side by side, with **back-face culling on** (`audit_normals.cull_previews()`; a hole or see-through area means flipped faces: flip only those faces on the working copy, never a whole-mesh normal recalculation): missing or duplicated features (e.g. a latch copied onto the back), fused parts, mushy detail on grilles, dials, buttons and screens, wrong materials.
-12. **Repair, don't regenerate:**
-    - *Geometry:* delete the mushy region and script modelled replacements for its functional or precise parts (grilles, dials, buttons, bezels, handles), keeping the body's existing UVs and normals untouched. Give new parts their own procedural or matched material.
-    - *Materials:* targeted, masked fixes only on the faulty region (e.g. metallic up and roughness down only on the exposed metal), following the region's material class. Build masks from colour ranges, vertex groups or painted masks. On a Tripo-route asset the roughness, metallic and normal maps come from Marso PBR and are used as returned: fix the base colour with a mask and rerun `pbr_generate` ([marso-precedence.md](marso-precedence.md)).
-13. **Known generator failures:** check every asset for these explicitly (documented by AnyScene across about 150 props, and by our own runs). Fixes for material faults follow the asset's [material class](PIPELINE.md#material-classes):
-    - **Transparent parts baked opaque** (glass, clear plastic, liquids). Rebuild them as their own part with the transparent-class shader.
-    - **Emissive parts painted into the texture** (screens, signs, bulbs). Replace with an emissive material (with real content if visible).
-    - **Fine, airy organic forms returned as a solid lump** (fine foliage, ferns). Model them instead (routing rule).
-    - **Empty containers** (a cup or bowl without its contents). Model the contents.
-    - **Invented depth on boxy objects.** Flat panels pushed in or out, false recesses: flatten them or model the box.
-    - **Real brand names or garbled text** on labels, even when the prompt said no brands. Paint them out of the texture *and* the normal map. Make signage and readable text as real text objects or decals, never generated.
-    - **Speckling or noise on flat panels.** Replace the flat faces with modelled panels (repair route), or fix the normal map with a mask; never smooth or recalculate the mesh normals (step 6).
-    - **Duplicated or missing features.** E.g. a latch copied onto the back, a missing latch.
-    - **Fused moving parts and wrong scale.** Handled in the steps above.
-14. Record in `manifest.md`: model ID, settings (including the polygon option and, for a hero budget, the reason), source image, job ID, output asset IDs, final dimensions, size class, tris, issues, repairs made.
+Read `generated/<asset>/record.json` and inspect the preview under raw. The gate requires triangle geometry, normals, UVs and decodable embedded RGB(A) maps for base colour, normal and packed roughness (green) / metallic (blue) on every used material. Rejecting a constant factor is deliberate for this full-map workflow. Inspect values, seams and artistic quality visually. The structural gate cannot judge them.
+
+Save a working file under the environment's blend folder. In Blender's Python console, with the absolute project path substituted, run
+
+```python
+import sys
+sys.path.insert(0, r"<project>/sensei/scripts/blender")
+from seia_import import import_asset
+report = import_asset("valve_v01", metres=0.18, axis="z")
+print(report)
+```
+
+The importer verifies the receipt and hash, preserves a hidden source, scales a working copy in metres and externalizes the original and tier textures. Review intake.json, the UV report, the PBR and wireframe views, and asset_review.raw_vs_final. A fragmented or overlapping UV report blocks approval until repaired. For multi-object sources, stage the pieces manually in Blender and preserve their shared transforms. Repair local defects on a copy before considering another paid job.
+
+Record the job ID, SHA-256, license evidence, review decision, route and credit total in manifest.md. Recheck rights before publishing approved masters. For the Unreal pilot, set scripts/ue_config.json, follow [the export steps](../templates/environment/scripts/README.md), verify base colour in sRGB, linear packed maps, and one green flip for OpenGL normal maps. Check the M_RS_* route and Nanite triangle data in Unreal. Glass, translucent meshes, decals and near-clip exceptions stay on classic rendering.
 
 ## When to model instead
 
-If a generated result has wrong functional structure (doors that must open, parts that mate with the kit, precise hard edges seen up close), model that part with `marso-blender-asset` and keep only the generated decoration — or switch the whole element to the model route and note why in `log.md`.
+Use Blender for precise dimensions, moving parts, simple profiles and repeated modules. A failed generation does not authorize a retry. Review the modelled fallback when repair time exceeds the value of another attempt.
+
+## Comparing materials
+
+For a fair comparison, use a licensed alternate material on a copy of the same mesh with identical UVs, texel density, camera, exposure and lights. Keep a neutral-light view and an in-scene close-up. Compare seams, baked shadows, roughness response, normal direction and repair minutes. Log actual credits and manual work with the screenshots. Leave the comparison open if no alternate sample is available.

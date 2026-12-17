@@ -17,7 +17,7 @@
 - **Poly path:** <low / medium / high> · **Texel density:** <px/m, exceptions>
 - **Look:** <one sentence, the same for every part>
 - **Example assembly:** <what it will be, resembling the primary guide image>
-- **Contract:** `kit.md` (mirror of the `Marso Kit` text) · revision <n>
+- **Contract:** `kit.md` (mirror of the `Seia Kit` text) · revision <n>
 
 | Lock (kit-first) | Set (date) | `.blend` | Evidence | Changes since |
 | --- | --- | --- | --- | --- |
@@ -73,11 +73,11 @@ Set as each gate passes; see `sensei/pipeline/PIPELINE.md` ("Approval locks"). A
 Defaults are in `sensei/pipeline/settings.md`. List only what differs for this environment; leave it empty to use the defaults.
 - <e.g. `goal: kit-first` (the images are guides; the product is a modular kit)>
 - <e.g. `review_mode: never-stop` (test run)>
-- <e.g. `poly_mode: dense` (Nanite target)>
+- <e.g. `ue_nanite: dense` (Nanite target)>
 
-## Marso
-- **Studio project:** <name> — ID `<id>` (filled in when created)
-- **Preferred generator:** <none / Hunyuan / Meshy — leave empty to use the default>
+## Seia
+- Project, provider, model, face limit, license and spending cap live in seia.json.
+- Check the local ledger before a paid request. Record the accepted job ID in manifest.md.
 
 ## Assumptions
 - <stated assumptions about scale or hidden construction>

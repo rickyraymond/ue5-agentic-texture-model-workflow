@@ -30,7 +30,7 @@ blocking.
                                                   isn't tagged `blender_displacement`: slow renders for no gain in
                                                   Unreal (tile_displacement.apply_setting() unwires it, keeping the
                                                   map for the export)
-                        warn  displacement_undecided  a Marso tileable (image + Mapping node, `__marso__` in the
+                        warn  displacement_undecided  a tileable (image + Mapping node, `__tile__` in the
                                                   name) with no displacement decision recorded
                                                   (tile_displacement.decide(): needed or not, depth, reason)
                         fail  missing_texture     an image file a render-visible material or the world uses that
@@ -46,10 +46,10 @@ blocking.
                         fail  flat_prop           a modelled prop (render-visible mesh in 20_Props_Modelled or
                                                   50_Dressing, not in 30_Generated) whose material has no image map
                                                   at all: a plain colour or bare procedural where the rule asks for
-                                                  Marso Retexture and its full PBR set (spun
+                                                  baked atlas and its full PBR set (spun
                                                   tableware can otherwise ship with flat colours). The
                                                   transmissive, emissive and metal classes are skipped (near-uniform
-                                                  by rule). Fix: Retexture it (marso-blender-texture), or
+                                                  by rule). Fix: Retexture it (Blender PBR nodes), or
                                                   exempt(materials, reason, check='flat_prop') for a material that
                                                   really is near-uniform (rubber, flat paint, wax, liquid)
                         warn  color_map_noncolor  an image tagged Non-Color that drives Base Color / Emission
@@ -497,7 +497,7 @@ def check(light_radius=1.0, scene=None, small_glass=None):
             o = _output(m.node_tree)
             if o is not None and o.type == "OUTPUT_MATERIAL" and o.inputs["Displacement"].is_linked:
                 warn["displacement_in_blender"].append({"material": name, "objects": len(obs), "example": obs[0].name})
-        if "__marso__" in name and m.use_nodes and m.node_tree and "disp_needed" not in m:
+        if "__tile__" in name and m.use_nodes and m.node_tree and "disp_needed" not in m:
             types = {n.type for n in m.node_tree.nodes}
             if "TEX_IMAGE" in types and "MAPPING" in types:
                 warn["displacement_undecided"].append({"material": name, "objects": len(obs), "example": obs[0].name})
@@ -551,8 +551,8 @@ def gate(light_radius=1.0, scene=None, small_glass=None):
                            f"or exempt(materials, reason, check='small_glass') when the user asks for real glass. "
                            f"missing_texture: relink the file (or regenerate the map). data_map_srgb: "
                            f"fix_data_colorspace(), or exempt(images, reason, check='data_map_srgb') when the look "
-                           f"is locked as it is. flat_prop: Retexture the modelled prop for a full PBR set "
-                           f"(marso-blender-texture), or exempt(materials, reason, check='flat_prop') when the "
+                           f"is locked as it is. flat_prop: Texture the modelled prop for a full PBR set "
+                           f"(Blender PBR nodes), or exempt(materials, reason, check='flat_prop') when the "
                            f"material really is near-uniform (rubber, flat paint, wax, liquid). displaced_join: run "
                            f"the tile on through the join (the UVs, a course variant or a variant's shift) so both "
                            f"sides read the same height, split_buried() for an edge that leans toward a buried "

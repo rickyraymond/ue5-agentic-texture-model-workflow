@@ -1,22 +1,22 @@
 """Project-layer checks for a modular kit (pipeline/PIPELINE.md, "Kit-first"). Runs inside Blender.
 
-The Marso kit skills own the kit itself (contract, connection tests, part checks, model approval). This script checks
+The kit author and reviewer own the kit itself (contract, connection tests, part checks, model approval). This script checks
 only what the project adds on top, so a kit can be published to the library and exported to Unreal:
 
-  check(masters="10_Kit_Masters", kit_text="Marso Kit", prefix=None)  -> {"checked", "components", "issues", "warnings"}
+  check(masters="10_Kit_Masters", kit_text="Seia Kit", prefix=None)  -> {"checked", "components", "issues", "warnings"}
   gate(...)                                              -> the same dict, or RuntimeError listing the issues
   components(...)                                        -> one record per component root (dims, tris, connectors)
-  kit_section(kit_id, kit_text="Marso Kit")              -> the text's head and that kit's section only, or None
+  kit_section(kit_id, kit_text="Seia Kit")              -> the text's head and that kit's section only, or None
 
 `prefix` narrows all three to the components whose root name starts with it: a masters collection may hold several
 kits (e.g. `<env>_street_...` and `<env>_house_...`), and a kit is published on its own.
-  write_kit_md(path, kit_text="Marso Kit")               -> mirrors the contract text into the environment's kit.md
+  write_kit_md(path, kit_text="Seia Kit")               -> mirrors the contract text into the environment's kit.md
 
 A component is a top-level object of the masters collection (its children belong to it). Its connectors are the Empty
 objects below it; an Empty that is only a helper carries the custom property `kit_helper`.
 
 Issues (block the gate):
-  no_contract       the `Marso Kit` text is missing or empty
+  no_contract       the `Seia Kit` text is missing or empty
   no_components     the masters collection is missing or holds no component (a gate that checks nothing is not a pass)
   scale             a component root, one of its parents or a connector is not at unit scale (mirrors count too)
   no_connectors     a component has no connector Empty and no `kit_no_connectors` reason on its root
@@ -96,13 +96,13 @@ def components(masters="10_Kit_Masters", prefix=None):
     return out
 
 
-def check(masters="10_Kit_Masters", kit_text="Marso Kit", prefix=None):
+def check(masters="10_Kit_Masters", kit_text="Seia Kit", prefix=None):
     issues, warnings = [], []
     text = bpy.data.texts.get(kit_text)
     contract = text.as_string() if text else ""
     if not contract.strip():
         issues.append({"kind": "no_contract", "what": kit_text,
-                       "fix": "record the kit contract in the Text datablock (marso-blender-kit, kit-contract.md)"})
+                       "fix": "record the kit contract in the Text datablock (kit.md)"})
     comps = components(masters, prefix)
     if not comps:
         issues.append({"kind": "no_components", "what": masters + (f" (prefix {prefix})" if prefix else ""),
@@ -138,7 +138,7 @@ def check(masters="10_Kit_Masters", kit_text="Marso Kit", prefix=None):
     return {"checked": len(comps), "components": public, "issues": issues, "warnings": warnings}
 
 
-def gate(masters="10_Kit_Masters", kit_text="Marso Kit", prefix=None):
+def gate(masters="10_Kit_Masters", kit_text="Seia Kit", prefix=None):
     report = check(masters, kit_text, prefix)
     if report["issues"]:
         lines = [f"{i['kind']}: {i['what']} ({i['fix']})" for i in report["issues"]]
@@ -147,7 +147,7 @@ def gate(masters="10_Kit_Masters", kit_text="Marso Kit", prefix=None):
     return report
 
 
-def kit_section(kit_id, kit_text="Marso Kit"):
+def kit_section(kit_id, kit_text="Seia Kit"):
     """The contract text cut down to one kit: the text's head and the section that starts with "## Kit `<kit_id>`".
     None when the text has no such section (a text that holds a single kit without that heading)."""
     text = bpy.data.texts.get(kit_text)
@@ -160,7 +160,7 @@ def kit_section(kit_id, kit_text="Marso Kit"):
     return parts[0].rstrip("\n") + "\n\n" + own[0].strip("\n") + "\n"
 
 
-def write_kit_md(path, kit_text="Marso Kit"):
+def write_kit_md(path, kit_text="Seia Kit"):
     text = bpy.data.texts.get(kit_text)
     if text is None or not text.as_string().strip():
         raise RuntimeError(f"no '{kit_text}' text to mirror")

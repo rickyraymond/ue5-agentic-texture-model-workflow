@@ -39,13 +39,15 @@ environments/*/UE*/Intermediate/
 environments/*/UE*/Saved/
 environments/*/UE*/Binaries/
 
-# Marso Unreal plugin copies inside the Unreal projects: built output only
-# (plugin: https://marso.app/plugins/unreal)
+# Unreal plugin build output
 environments/*/*/Plugins/*/Binaries/
 environments/*/*/Plugins/*/Intermediate/
 
-# Add-on installer downloads
-/Marso_v*.zip
 
 # scripts/check_public.py: your private terms, never published
 .private-terms.txt
+
+# Local billing, provenance, raw downloads and shared model cache
+.seia/
+environments/*/generated/
+tripo-out/

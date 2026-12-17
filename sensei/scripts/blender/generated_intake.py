@@ -3,10 +3,9 @@
   intake(raw, asset_id, env_prefix, size=(axis, metres), tier_px=2048, tri_budget=None, rot_z_deg=0,
          textures_dir="textures", hero_reason=None)
   budget_report()            # every working copy in 30_Generated against its size class
-  route="marso-retopo"       # a Marso Retopology working copy: checked against RETOPO_CEILING (small 10K, medium 20K)
-                             # ("tripo-retopo", the old name, is still accepted)
+  route="tripo-retopo"       # a Tripo low-poly generation working copy: checked against RETOPO_CEILING (small 10K, medium 20K)
 
-  1. Moves the raw import (object `raw`, as the Marso add-on imported it) to 30_Generated_source and hides it.
+  1. Moves the raw import (object `raw`, from the GLB) to 30_Generated_source and hides it.
   2. Makes a working copy `<env_prefix>_gen_<asset_id>_v01` in 30_Generated with its own mesh data.
   3. Bakes the import rotation and scale into the mesh, then scales uniformly so the measured axis
      (size = ("z", 0.115) for the height, "x"/"y" for width/depth, or "max") hits the target.
@@ -15,11 +14,11 @@
      scratch copy, deleted from the unwelded mesh). **It never welds, merges or decimates the mesh**:
      welding by distance scrambles the imported shading normals and swirls the texture (seen on a woven basket and
      a chair); decimating does the same. The generator's mesh is kept as delivered; a lighter
-     version only comes from Marso Retopology (clean topology and clean UVs, done by Marso, never in Blender).
+     version only comes from Tripo low-poly generation (clean topology and clean UVs, done by the provider, never in Blender).
   6. No polygon reduction, but the count is checked against the prop's size: the report
      carries `size_class` (largest side: small up to 0.5 m, medium up to 1.5 m, large above), `tri_ceiling` and
      `over_budget`. Props of every size are generated at the lowest polygon option the model offers
-     (LOWEST_OPTION_TRIS, 40K today: read the live catalogue and update it when that changes); large props too
+     (40K project default, set face_limit in seia.json). Large props too
      (they aim low and go higher only when the prop is a major element of the scene).
      `tri_budget` raises the ceiling for a hero prop or a major element whose shape needs more, and only together
      with `hero_reason` (the same reason goes in the manifest). **An over-budget prop is generated again at a lower option, within the regeneration
@@ -30,7 +29,7 @@
   8. UV islands (scripts/blender/uv_islands.py): the report carries `uv_islands` (islands, share of faces in islands of
      3 faces or fewer, overlapping faces) and the object `uv_fragmented` / `uv_overlapping`. **Per-face UVs are never
      acceptable**; a fragmented or overlapping map is repaired with uv_islands.repair_folds(), which keeps the
-     generator's islands, before Marso PBR or export.
+     generator's islands, before PBR review or export.
   Returns a report with dims, tris before/after, fragments removed, texture files and the UV island figures.
 
     ns = {"__name__": "generated_intake"}
@@ -49,16 +48,9 @@ OUT = "30_Generated"
 
 # Polygon count by prop size (full text in sensei/pipeline/rules.md, Polygon budget).
 SIZE_CLASSES = (("small", 0.5), ("medium", 1.5), ("large", None))     # by the largest side in metres
-LOWEST_OPTION_TRIS = 40_000     # the lowest polygon option of Tripo H3.1 and Hunyuan 3D 3.1 Pro in the Marso
-                                # catalogue at the time of writing; update it from the live catalogue when that changes
-# large: aims at the lowest option as well, higher only for a major element with a reason
-TRI_CEILING = {"small": LOWEST_OPTION_TRIS, "medium": LOWEST_OPTION_TRIS, "large": LOWEST_OPTION_TRIS}
-# Targets if the Tripo P2 pilot holds (then they replace the ceilings above for that model): not in force yet
-P2_TARGET = {"small": 5_000, "medium": 20_000}
-# poly_mode marso-retopo: the retopologised working copy's targets by size class.
-# Composite piles take "medium" whatever their size: pass tri_budget=20000 with hero_reason="composite pile".
-RETOPO_CEILING = {"small": 10_000, "medium": 20_000, "large": None}   # large: Marso's adaptive count
-RETOPO_ROUTES = ("marso-retopo", "tripo-retopo")   # "tripo-retopo": the old name of the same check
+TRI_CEILING = {"small": 40_000, "medium": 40_000, "large": 40_000}
+RETOPO_CEILING = {"small": 10_000, "medium": 20_000, "large": None}
+RETOPO_ROUTES = ("tripo-retopo",)
 BUDGET_TOLERANCE = 1.10         # a generator's count lands near its option, not on it
 
 
@@ -105,7 +97,7 @@ def _external(path, name, colorspace):
     return img
 
 
-# Marso wires its ior map into Specular IOR Level; both sockets give the role "ior"
+# An import can wire its ior map into Specular IOR Level; both sockets give the role "ior"
 _SOCKET_ROLE = {"Base Color": "albedo", "Metallic": "metallic", "Roughness": "roughness", "IOR": "ior",
                 "Specular IOR Level": "ior", "Normal": "normal", "Alpha": "alpha", "Emission Color": "emission"}
 
@@ -181,12 +173,12 @@ def _save_texture(img, root, asset_id, role, tier_px):
 
 
 def externalize_material(mat, asset_id, tier_px=4096, textures_dir="textures", rename=None):
-    """For Marso Retexture results (maps packed into the .blend): originals to textures/_source/<asset>/,
+    """For packed material results (maps packed into the .blend): originals to textures/_source/<asset>/,
     tier copies to textures/<asset>/, relative paths, unpacked. Optionally renames the material."""
     root = os.path.join(_env_root(), textures_dir)
     files = []
     nt = mat.node_tree
-    # Only maps the shader uses. A Marso Edit Texture on a generated mesh leaves the generator's own image nodes in
+    # Only maps the shader uses. A material edit on a generated mesh leaves the generator's own image nodes in
     # the material, unlinked; saving those too writes the old maps under the same role names, and the new maps are
     # then reloaded from the old files. Dead nodes are removed, and two live maps
     # with one role are refused instead of overwriting each other.
@@ -272,7 +264,7 @@ def size_class(dims):
 
 def poly_budget(dims, tris, tri_budget=None, hero_reason=None, route=None):
     """The size-class check of one generated prop: {"size_class", "tri_ceiling", "over_budget", "budget_note"}.
-    `tri_budget` above the class ceiling counts only with `hero_reason`. route="marso-retopo" checks against the
+    `tri_budget` above the class ceiling counts only with `hero_reason`. route="tripo-retopo" checks against the
     retopology targets (RETOPO_CEILING) instead of the generation option."""
     cls = size_class(dims)
     retopo = route in RETOPO_ROUTES
@@ -289,11 +281,11 @@ def poly_budget(dims, tris, tri_budget=None, hero_reason=None, route=None):
     if over:
         note = (note + "; " if note else "") + (
             f"{tris:,} triangles on a {cls} prop (largest side {max(dims):.2f} m), ceiling {ceiling:,}: " + (
-                "run Marso retopology again at a lower face_limit" if retopo else
+                "plan a new version at a lower face_limit" if retopo else
                 "generate it again at a lower polygon option (within the regeneration limit)") +
             ", never reduce it in Blender")
     elif ceiling is None and not note:
-        note = "large prop on Marso retopology: Marso's adaptive count; record it in the manifest"
+        note = "large prop on low-poly route: adaptive count; record it in the manifest"
     return {"size_class": cls, "tri_ceiling": ceiling, "over_budget": bool(over), "budget_note": note}
 
 
@@ -321,6 +313,9 @@ def intake(raw, asset_id, env_prefix, size=("max", 0.1), tier_px=2048, tri_budge
     raw = bpy.data.objects[raw] if isinstance(raw, str) else raw
     if raw.type != "MESH":
         raise ValueError("raw import must be a mesh object")
+    name = f"{env_prefix}_gen_{asset_id}_v01"
+    if bpy.data.objects.get(name) is not None:
+        raise ValueError(f"{name} already exists, version the asset first")
     rep = {"raw": raw.name}
     # 1. raw import -> source collection, hidden
     src = _coll(SRC, _coll(OUT))
@@ -332,10 +327,6 @@ def intake(raw, asset_id, env_prefix, size=("max", 0.1), tier_px=2048, tri_budge
     raw["asset_id"] = asset_id
     raw["role"] = "generated_source"
     # 2. working copy
-    name = f"{env_prefix}_gen_{asset_id}_v01"
-    old = bpy.data.objects.get(name)
-    if old is not None:
-        bpy.data.objects.remove(old, do_unlink=True)
     obj = raw.copy()
     obj.data = raw.data.copy()
     obj.data.name = name
@@ -395,7 +386,7 @@ def intake(raw, asset_id, env_prefix, size=("max", 0.1), tier_px=2048, tri_budge
         slot.material = mat
         mat.name = f"{asset_id}__photoreal__m{mi}__v01"
         mat.use_backface_culling = True    # project rule: culling on (imports arrive with it off)
-        # only the maps the shader uses: Marso PBR on a Tripo mesh leaves Tripo's own image nodes in the material,
+        # only the maps the shader uses: PBR review on a Tripo mesh leaves Tripo's own image nodes in the material,
         # unlinked (they stay on the `_TRIPO` source object); saved too, they land in the asset's folder as
         # extra roles. The working copy's material drops them.
         for n in [n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and not _reaches_shader(n, mat.node_tree)]:
@@ -411,7 +402,7 @@ def intake(raw, asset_id, env_prefix, size=("max", 0.1), tier_px=2048, tri_budge
     rep["textures"] = files
     obj["asset_id"] = asset_id
     # 8. UV islands: per-face UVs are never acceptable. Reported here and tagged on the object;
-    # a fragmented or overlapping map is repaired with uv_islands.repair_folds() before Marso PBR or any export.
+    # a fragmented or overlapping map is repaired with uv_islands.repair_folds() before PBR review or any export.
     uvi = _uv_islands()
     if uvi is not None:
         u = uvi["report"](obj)

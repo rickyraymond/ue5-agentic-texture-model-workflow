@@ -393,7 +393,7 @@ def cull_previews(on=True):
 
 
 def _generated(o):
-    """Meshes that came from a generator or a Marso Retexture import (open, unwelded: the audit gives false
+    """Meshes that came from a generator or a baked atlas import (open, unwelded: the audit gives false
     positives on them; check them with a culled render instead)."""
     if str(o.get("role", "")).startswith("generated") or o.get("gen_instance_of"):
         return True

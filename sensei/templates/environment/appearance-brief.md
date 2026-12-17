@@ -1,6 +1,6 @@
 # <env-id> — Appearance brief
 
-Format follows `marso-blender-texture` → appearance reference. One brief for the whole environment; add per-element sections as they are textured.
+Use one shared palette, wear reference and material vocabulary per environment.
 
 ## Identity
 - **Style name / revision:** <name> r1

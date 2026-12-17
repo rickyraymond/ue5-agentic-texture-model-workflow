@@ -5,11 +5,10 @@ render flat for a whole sync cycle when its meshes have a Nanite flag and no Nan
 
 For each material in export/ue/manifest.json that carries a height map (params.disp_tex):
   1. Nanite data: every mesh using it has built Nanite data (get_num_nanite_triangles() > 0), not just the flag.
-  2. Range: the requested offsets fit the parent's range (M_RS_OpaqueDisp +/- DISP_MAG/2; Marso's Displaced only at
-     its fixed 2 cm around 0.5, which build_assets.marso_route enforces).
+  2. Range: the requested offsets fit the parent's range (M_RS_OpaqueDisp +/- DISP_MAG/2).
   3. Relief: a temporary camera is placed 1.2 m off one instance's surface at a grazing angle, and two quick shots
      (scripts/unreal/quick_shot.py, 2-3 s each) are taken with the displacement off twice (the second measures the
-     frame-to-frame noise: animated flames, Lumen) and then on (DispDepth 0, or a white Height map on Marso's parent,
+     frame-to-frame noise: animated flames, Lumen) and then on (DispDepth 0,
      for off). The camera aims at a spot a line trace proves it can see on one of the material's instances, ~38 degrees
      off the surface. Pixels that change between the two off frames are ignored; fails when the on/off change among the
      remaining (stable) pixels is below `threshold` %.
@@ -68,8 +67,8 @@ def main():
     if not disp:
         print("no displacing materials in the manifest")
         return
-    import re
-    root = re.search(r'^ROOT\s*=\s*"([^"]+)"', open(os.path.join(env, "scripts", "ue", "build_assets.py"), encoding="utf-8").read(), re.M).group(1)
+    import runpy
+    root = runpy.run_path(os.path.join(env, "scripts", "env_config.py"))["content_root"]()
     meshes = {n: [m["name"] for m in man["meshes"] if n in m.get("materials", [])] for n in disp}
     inst = {n: next((i["name"] for i in man["instances"] if i["mesh"] in meshes[n]), None) for n in disp}
     outdir = os.path.join(env, "renders", "ue", "disp_check")
@@ -83,7 +82,15 @@ mi = unreal.load_asset('{root}/Materials/Instances/{ue_name}')
 par = mi.get_editor_property('parent') if mi else None
 while par and isinstance(par, unreal.MaterialInstance):
     par = par.get_editor_property('parent')
-nan = {{n: unreal.load_asset('{root}/Meshes/' + n).get_num_nanite_triangles() for n in {meshes[name]!r}}}
+def nanite_triangles(sm):
+    # Older UE releases expose this count via the asset registry.
+    if hasattr(sm, "get_num_nanite_triangles"):
+        return sm.get_num_nanite_triangles()
+    data = unreal.EditorAssetLibrary.find_asset_data(sm.get_path_name())
+    return int(data.get_tag_value("NaniteTriangles") or 0)
+
+
+nan = {{n: nanite_triangles(unreal.load_asset('{root}/Meshes/' + n)) for n in {meshes[name]!r}}}
 mag = par.get_editor_property('displacement_scaling').magnitude if par else 0
 print('RESULT ' + json.dumps({{'mi': mi.get_path_name() if mi else None, 'parent': par.get_name() if par else None,
                               'magnitude_cm': mag, 'nanite_tris': nan}}))
@@ -98,8 +105,9 @@ print('RESULT ' + json.dumps({{'mi': mi.get_path_name() if mi else None, 'parent
         reach = max(depth * (1 - mid), depth * mid)
         if info["parent"] == "M_RS_OpaqueDisp" and reach > info["magnitude_cm"] / 2 + 1e-6:
             r["fails"].append(f"offset {reach:.2f} cm exceeds the parent's +/-{info['magnitude_cm'] / 2:.1f} cm")
-        if info["mi"] and inst[name] and not unbuilt:
-            marso = info["parent"] == "M_Marso_Base_Displaced"
+        if info["mi"] and info["parent"] != "M_RS_OpaqueDisp":
+            r["fails"].append("expected M_RS_OpaqueDisp")
+        if info["mi"] and inst[name] and not r["fails"]:
             labels = [i["name"] for i in man["instances"] if i["mesh"] in meshes[name]][:12]
             setup = ue(f"""
 import unreal, json
@@ -141,24 +149,19 @@ print('RESULT ' + json.dumps({{'ok': bool(pick), 'target': pick[2] if pick else 
             if not setup["ok"]:
                 r["fails"].append("no unobstructed view of any instance found for the relief check")
             off_code = (f"mi=unreal.load_asset({info['mi'].split('.')[0]!r}); "
-                        + ("MEL.set_material_instance_texture_parameter_value(mi,'Height',unreal.load_asset('/Engine/EngineResources/WhiteSquareTexture'))"
-                           if marso else "MEL.set_material_instance_scalar_parameter_value(mi,'DispDepth',0.0)")
+                        + "MEL.set_material_instance_scalar_parameter_value(mi,'DispDepth',0.0)"
                         + "; MEL.update_material_instance(mi)")
             keep = ue(f"""
 import unreal, json
 MEL = unreal.MaterialEditingLibrary
 mi = unreal.load_asset({info['mi'].split('.')[0]!r})
-h = MEL.get_material_instance_texture_parameter_value(mi, 'Height') if {marso!r} else None
-d = None if {marso!r} else MEL.get_material_instance_scalar_parameter_value(mi, 'DispDepth')
-print('RESULT ' + json.dumps({{'height': h.get_path_name() if h else None, 'depth': d}}))
+d = MEL.get_material_instance_scalar_parameter_value(mi, 'DispDepth')
+print('RESULT ' + json.dumps({{'depth': d}}))
 """)
             on_code = (f"mi=unreal.load_asset({info['mi'].split('.')[0]!r}); "
-                       + (f"MEL.set_material_instance_texture_parameter_value(mi,'Height',HEIGHT)" if marso else
-                          f"MEL.set_material_instance_scalar_parameter_value(mi,'DispDepth',{keep['depth']})")
+                       + f"MEL.set_material_instance_scalar_parameter_value(mi,'DispDepth',{keep['depth']})"
                        + "; MEL.update_material_instance(mi)")
             pre = "import unreal, json\nMEL = unreal.MaterialEditingLibrary\n"
-            if marso:
-                pre += f"HEIGHT = unreal.load_asset({keep['height'].split('.')[0]!r})\n"
             a_path, a2_path, b_path = (os.path.join(outdir, f"{ue_name}_{k}.png") for k in ("off", "off2", "on"))
             if setup["ok"]:
                 try:

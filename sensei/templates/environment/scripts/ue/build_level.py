@@ -48,7 +48,7 @@ def _module(name, path):
 
 cfg = _module("env_config", os.path.join(ENV, "scripts", "env_config.py"))
 level_guard = cfg.module("level_guard", os.path.join(HERE, "level_guard.py"))
-sys.path.insert(0, os.path.join(PROJECT, "scripts", "unreal"))
+sys.path.insert(0, os.path.join(PROJECT, "sensei", "scripts", "unreal"))
 import user_edits  # noqa: E402  (the user's hand edits in this level win over the builder)
 importlib.reload(user_edits)
 

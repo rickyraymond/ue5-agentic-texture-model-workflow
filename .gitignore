@@ -47,6 +47,9 @@ environments/*/*/Plugins/*/Intermediate/
 # scripts/check_public.py: your private terms, never published
 .private-terms.txt
 
+# Keep project references, briefs, handoff logs and generated art local.
+/environments/*/
+
 # Local billing, provenance, raw downloads and shared model cache
 .seia/
 environments/*/generated/

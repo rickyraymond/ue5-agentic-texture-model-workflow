@@ -6,7 +6,9 @@ This fork uses Tripo directly for text or image to textured GLB. A local provide
 
 ## Start in Codex
 
-Clone this private repo, open its root in Codex and follow [setup](sensei/pipeline/setup.md). Give the agent a reference image and a project name, or start with a free plan.
+Clone this repository, open its root in Codex and follow [setup](sensei/pipeline/setup.md). Give the agent a reference image and a project name, or start with a free plan.
+
+Keep project work separate from this public workflow. Each folder under `environments/` is ignored by Git so that references, briefs, handoff logs and generated art stay local. Back up those folders privately. Before pushing, check `git diff --cached` for project details, especially in the tracked `library/index.json`.
 
 ```powershell
 python sensei/scripts/seia.py init greenhouse --project cultivar2095
